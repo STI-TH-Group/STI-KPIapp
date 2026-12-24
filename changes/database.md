@@ -62,11 +62,18 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Log
 
+### 2026-12-24: Script for migration 009 and the app account on the new server
+- **What:** Added `setup/kpi2.sh`, run after `kpi.sh`. It applies `009_entry_submission.sql` in the MySQL container and creates account `sti_kpi_app`, which may connect from 192.168.90.220 only and has rights on `sti_kpi` only. The password is typed on the server and is not stored in any file. Running it again can change the password.
+- **Why:** The app needs migration 009 and must not use the root account.
+- **Files:** `src/STI.Kpi.Api/Database/setup/kpi2.sh`
+- **Impact:** The user ran it on 192.168.90.219 (MySQL 8.4.13) on 2026-12-24. Their screenshot shows 23 tables and the account ready. The connection from 192.168.90.220 is not tested yet.
+- **Ref:** Migration 009 entry below
+
 ### 2026-12-24: Migration 009 and a private development database
 - **What:** `009_entry_submission.sql` adds table `entry_submission` (which unit has sent which month) and column `base_kpi.detail_json`. `tools/dev.mjs` runs a private MySQL 8.4 on port 3307, reachable from the same computer only, with `sti_kpi_dev` and the throw-away `sti_kpi_test`.
 - **Why:** A sent month has to be recorded per unit; the base-KPI screen needs the full 2026 detail.
 - **Files:** `src/STI.Kpi.Api/Database/`, `tools/dev.mjs`
-- **Impact:** The new server's database has 001-008 only and needs 009 before the app uses it.
+- **Impact:** The new server's database had 001-008 only; 009 was applied the same day (entry above).
 - **Ref:** TDD v0.5 section 3
 
 ### 2026-12-24: Schema `sti_kpi` created on 192.168.90.219 (MySQL 8 in Docker)
