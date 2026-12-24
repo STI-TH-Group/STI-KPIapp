@@ -61,9 +61,18 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 The prototype is vanilla JS in one file. It is the reference for screens and wording, not code to migrate.
 
 ## Open items
+- [ ] Decide: keep the prototype stylesheet, or move to Tailwind 4 as STI-STD-2026-001 asks
 - [ ] Assignment picker: no staff search is available to KPI yet, so admins may have to type usernames (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-24: First working web app
+- **What:** Built `STI.Kpi.Web` with all eight prototype screens, the KPI, team, base-KPI and proposal drawers, TH/EN, and phone layout, all reading and writing through the API. "My KPIs" (2028) is a fixed preview and stores nothing.
+- **Differs from the baseline:** The prototype's stylesheet is used as it is, so **Tailwind is not installed**. Navigation is a small path switch in `App.tsx`, not a router library. TH/EN pairs sit beside the markup as `L(th, en)`, not in `i18n/index.ts`.
+- **Why:** Keeps the screens identical to the approved prototype with fewer parts.
+- **Files:** `src/STI.Kpi.Web/`
+- **Impact:** `npm run build` writes to `src/STI.Kpi.Api/wwwroot` (not in git).
+- **Ref:** `Doc/STI_KPI_App_Prototype.html`; TDD v0.5 section 5
 
 ### 2026-11-12: Design baseline recorded from TDD v0.5
 - **What:** Recorded the frontend design: stack, pages, sign-in behaviour, branding, accessibility, porting steps.

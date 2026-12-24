@@ -113,6 +113,14 @@ KPI endpoints: `GET /sso/start`, `GET /sso/callback`, `POST /api/auth/session`, 
 
 ## Log
 
+### 2026-12-24: Development and local sign-in; server-side permissions
+- **What:** Added app tokens (HS256) backed by `auth_session`, local admin sign-in (PBKDF2-SHA256), and a password-free role picker with the prototype's six roles. The picker exists only when the environment is Development and `Auth:Mode = dev`. Permissions are checked in the API: proposers cannot approve their own KPI, self-assessors cannot review, year-end needs three different people, and the local admin sees settings only.
+- **Not built:** SSO with STI Main. `Auth:Mode = sso` stops the app at startup with a message.
+- **Why:** The app can be tried before KPI is registered in STI Main.
+- **Files:** `src/STI.Kpi.Api/Auth/`, `src/STI.Kpi.Web/src/pages/Login.tsx`
+- **Impact:** Staff cannot sign in to a production copy until SSO is built.
+- **Ref:** TDD v0.5 section 6
+
 ### 2026-11-12: Baseline checked against STI Main code
 - **What:** Checked the SSO design against `Mainpage` (`SSO-Handshake.md` §14 and `Backend/sso/`, commit `d3148b5`). Recorded the contract as implemented and eight differences from TDD v0.5.
 - **Why:** KPI must talk to STI Main as STI Main actually behaves, not only as the handshake draft describes.

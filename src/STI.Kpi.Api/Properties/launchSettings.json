@@ -1,0 +1,1 @@
+{ "profiles": { "STI.Kpi.Api": { "commandName": "Project", "applicationUrl": "http://localhost:5230", "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" } } } }

@@ -1,0 +1,248 @@
+{
+ "goals": [
+  {
+   "s": "G",
+   "th": "กำไรสุทธิ",
+   "en": "Net profit",
+   "tTh": "รอกำหนด",
+   "tEn": "To be set",
+   "p": "G-01",
+   "by": []
+  },
+  {
+   "s": "G",
+   "th": "ยอดหนี้ธนาคาร",
+   "en": "Bank debt",
+   "tTh": "ลดลง · รอกำหนด",
+   "tEn": "Lower · to be set",
+   "p": "G-02",
+   "by": []
+  },
+  {
+   "s": "G",
+   "th": "สัดส่วนยอดขายของลูกค้ารายใหญ่สุด",
+   "en": "Sales share of the largest customer",
+   "tTh": "ลดลง · รอกำหนด",
+   "tEn": "Lower · to be set",
+   "p": "G-03",
+   "by": []
+  },
+  {
+   "s": "S1",
+   "th": "ต้นทุนต่อชิ้น",
+   "en": "Cost per part",
+   "tTh": "−5 ถึง −10%",
+   "tEn": "−5 to −10%",
+   "p": "S1-01",
+   "by": [
+    "PD-69-09",
+    "PD-69-08"
+   ]
+  },
+  {
+   "s": "S1",
+   "th": "ของเสีย",
+   "en": "Scrap and reject rate",
+   "tTh": "−30%",
+   "tEn": "−30%",
+   "p": "S1-02",
+   "by": [
+    "PD-69-01",
+    "PD-69-02",
+    "PD-69-03",
+    "PD-69-04",
+    "PD-69-05",
+    "PD-69-06"
+   ]
+  },
+  {
+   "s": "S1",
+   "th": "ยอดขายต่อพนักงาน",
+   "en": "Sales per employee",
+   "tTh": "เพิ่มขึ้น · รอกำหนด",
+   "tEn": "Higher · to be set",
+   "by": []
+  },
+  {
+   "s": "S1",
+   "th": "พลังงานต่อกิโลกรัม",
+   "en": "Energy per kg of output",
+   "tTh": "−10%",
+   "tEn": "−10%",
+   "p": "S1-03",
+   "by": [
+    "EMS-69-01"
+   ]
+  },
+  {
+   "s": "S1",
+   "th": "คำสั่งและข้อตกลงสำคัญที่มีบันทึก (สุ่มตรวจรายเดือน)",
+   "en": "Key orders and agreements with a written record (monthly spot check)",
+   "tTh": "100%",
+   "tEn": "100%",
+   "p": "S1-04",
+   "by": []
+  },
+  {
+   "s": "S2",
+   "th": "อัตราการใช้เครื่อง",
+   "en": "Machine utilisation",
+   "tTh": "75–80%",
+   "tEn": "75–80%",
+   "p": "S2-01",
+   "by": [
+    "PD-69-07",
+    "EN-69-08"
+   ]
+  },
+  {
+   "s": "S2",
+   "th": "ยอดขายเพิ่มจากลูกค้าเดิม (ชิ้นงานใหม่หรือยอดเพิ่ม)",
+   "en": "Added sales from existing customers (new parts or higher volumes)",
+   "tTh": "รอกำหนด",
+   "tEn": "To be set",
+   "by": []
+  },
+  {
+   "s": "S2",
+   "th": "ยอดขายจากลูกค้าใหม่ในอุตสาหกรรมใหม่ (S4)",
+   "en": "Added sales from new customers in new industries (S4)",
+   "tTh": "รอกำหนด",
+   "tEn": "To be set",
+   "by": []
+  },
+  {
+   "s": "S3",
+   "th": "ผลผลิตต่อคน",
+   "en": "Output per person",
+   "tTh": "เพิ่มขึ้น · รอกำหนด",
+   "tEn": "Higher · to be set",
+   "p": "S3-01",
+   "by": []
+  },
+  {
+   "s": "S3",
+   "th": "เวลาที่ใช้ในงานหลัก",
+   "en": "Time spent on key tasks",
+   "tTh": "ลดลง · รอกำหนด",
+   "tEn": "Lower · to be set",
+   "by": []
+  },
+  {
+   "s": "S3",
+   "th": "พนักงานที่ทำ skill matrix แล้ว",
+   "en": "Staff with a completed skill matrix",
+   "tTh": "100%",
+   "tEn": "100%",
+   "by": []
+  },
+  {
+   "s": "S3",
+   "th": "พนักงานหลายทักษะ",
+   "en": "Multi-skilled operators",
+   "tTh": "60%",
+   "tEn": "60%",
+   "by": []
+  },
+  {
+   "s": "S3",
+   "th": "Kaizen ที่นำไปใช้จริงต่อเดือน",
+   "en": "Kaizen ideas implemented per month",
+   "tTh": "1 เรื่อง / 10 คน",
+   "tEn": "1 per 10 staff",
+   "by": []
+  },
+  {
+   "s": "S3",
+   "th": "แผนพัฒนาทักษะใหม่ สำหรับทุกคนที่งานเปลี่ยนไปจากระบบอัตโนมัติ",
+   "en": "Reskilling plan for everyone whose work changes with automation",
+   "tTh": "รอกำหนด",
+   "tEn": "To be set",
+   "by": []
+  },
+  {
+   "s": "S3",
+   "th": "พนักงานที่ผ่านหลักสูตรค่านิยม STI (ภาคบังคับ)",
+   "en": "Staff who have completed the mandatory STI core values course",
+   "tTh": "100%",
+   "tEn": "100%",
+   "p": "HR-01",
+   "by": [
+    "HR-69-03"
+   ]
+  },
+  {
+   "s": "S3",
+   "th": "ผู้สมัครที่ทำแบบทดสอบก่อนสัมภาษณ์",
+   "en": "Candidates who take the pre-interview test",
+   "tTh": "100%",
+   "tEn": "100%",
+   "p": "HR-02",
+   "by": []
+  },
+  {
+   "s": "S3",
+   "th": "ทีมที่จัดแบ่งปันความรู้ภายในทีมทุกเดือน",
+   "en": "Teams holding monthly in-team knowledge sharing",
+   "tTh": "100%",
+   "tEn": "100%",
+   "p": "HR-03",
+   "by": []
+  },
+  {
+   "s": "S3",
+   "th": "การแบ่งปันความรู้ในวงกว้าง ข้ามทีมหรือข้ามฝ่าย",
+   "en": "Knowledge sharing across teams or divisions",
+   "tTh": "อย่างน้อยไตรมาสละ 1 ครั้ง",
+   "tEn": "At least once a quarter",
+   "by": []
+  },
+  {
+   "s": "S4",
+   "th": "ลูกค้าใหม่นอกยานยนต์และอิเล็กทรอนิกส์",
+   "en": "New customers outside automotive and electronics",
+   "tTh": "3–5 ราย",
+   "tEn": "3–5",
+   "p": "S4-01",
+   "by": []
+  },
+  {
+   "s": "S4",
+   "th": "รายได้จากกลุ่มอุตสาหกรรมใหม่",
+   "en": "Revenue share from new sectors",
+   "tTh": "ราว 10%",
+   "tEn": "About 10%",
+   "by": []
+  },
+  {
+   "s": "S4",
+   "th": "ใบเสนอราคาถึงลูกค้าใหม่จากโอกาสตามแนวโน้มตลาด",
+   "en": "Quotations to new customers from emerging market trends",
+   "tTh": "รอกำหนด",
+   "tEn": "To be set",
+   "by": []
+  }
+ ],
+ "gaps": [
+  [
+   "ฝ่ายขาย",
+   "Sales / Marketing",
+   "S4 · S2"
+  ],
+  [
+   "บัญชีและการเงิน",
+   "Accounting / Finance",
+   "G"
+  ],
+  [
+   "ต้นทุน",
+   "Costing",
+   "S1"
+  ],
+  [
+   "ผู้บริหาร (ระดับบริษัท)",
+   "Management (company level)",
+   "G"
+  ]
+ ]
+}

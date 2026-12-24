@@ -92,11 +92,23 @@ This class holds the rules. `scoring.ts` mirrors them only for instant feedback 
 `npm run build` (`tsc -b` clean), then `dotnet publish -c Release` with 0 errors and 0 warnings. Never build on the server.
 
 ## Open items
+- [ ] Map the 13 base-KPI departments to org units, then build `POST /api/base-kpis/seed`
+- [ ] ERP import, reminder and period-close jobs; Excel import and export
+- [ ] Base/Goal split warning for units: the agreed ranges are by job level, not by unit
 - [ ] Range-direction rule outside [target_low, target_high] (agree with HR)
 - [ ] Final scoring scale and RAG thresholds (business)
 - [ ] Map AD roles by group DN or SID in `KpiPolicies.cs` (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-24: First working API
+- **What:** Built `STI.Kpi.Api` on .NET 10: company board, KPI register with approval and return, monthly entry with attachments, base KPI decisions, quarterly review with actions and target changes, year-end with three signatures, admin (cycles, periods, rules, units, assignments, audit). Commands: `migrate`, `seed-demo`, `reset-demo`, `import-base`, `create-local-admin <user>` (password from standard input).
+- **Differs from the baseline:** `STI.Kpi.Api` follows the TDD's rules, not the template's folder layout; one controller file per feature. Entries are addressed by `unit` + `month`. `GET /api/kpis/{id}` returns the parent chain instead of `/kpis/tree`. Writes use READ COMMITTED, because REPEATABLE READ let two parallel proposals get the same KPI code. Range scoring outside the bounds is provisional: value / low, or high / value.
+- **Not built:** `POST /api/base-kpis/seed` (needs the department to org-unit mapping), ERP import, reminder and close jobs, Excel import and export, `/api/people/me/kpis` (2028).
+- **Why:** Try the app on a development computer before production.
+- **Files:** `src/STI.Kpi.Api/`, `tests/`, `tools/api-test.mjs`
+- **Impact:** Runs in Development only until SSO exists.
+- **Ref:** TDD v0.5 sections 2-4
 
 ### 2026-11-12: Design baseline recorded from TDD v0.5
 - **What:** Recorded the backend design: stack, layout, modules and API, contract, business rules, scoring, jobs.

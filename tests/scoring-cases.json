@@ -1,0 +1,25 @@
+{
+  "rules": { "green": 100, "amber": 90, "cap": 120, "bands": [ { "minAchievement": 110, "score": 5 }, { "minAchievement": 100, "score": 4 }, { "minAchievement": 90, "score": 3 }, { "minAchievement": 80, "score": 2 } ] },
+  "cases": [
+    { "name": "up on target", "dir": "up", "actual": 50, "target": 50, "ach": 100, "rag": "green", "score": 4 },
+    { "name": "up just under green", "dir": "up", "actual": 99.99, "target": 100, "ach": 99.99, "rag": "amber", "score": 3 },
+    { "name": "up amber edge", "dir": "up", "actual": 90, "target": 100, "ach": 90, "rag": "amber", "score": 3 },
+    { "name": "up red", "dir": "up", "actual": 89.9, "target": 100, "ach": 89.9, "rag": "red", "score": 2 },
+    { "name": "up below 80", "dir": "up", "actual": 79, "target": 100, "ach": 79, "rag": "red", "score": 1 },
+    { "name": "up capped", "dir": "up", "actual": 300, "target": 100, "ach": 120, "rag": "green", "score": 5 },
+    { "name": "up negative actual", "dir": "up", "actual": -0.4, "target": 1.5, "ach": 0, "rag": "red", "score": 1 },
+    { "name": "up target zero, positive", "dir": "up", "actual": 1, "target": 0, "ach": 120, "rag": "green", "score": 5 },
+    { "name": "up target zero, zero", "dir": "up", "actual": 0, "target": 0, "ach": 100, "rag": "green", "score": 4 },
+    { "name": "down better", "dir": "down", "actual": 40, "target": 45, "ach": 112.5, "rag": "green", "score": 5 },
+    { "name": "down worse", "dir": "down", "actual": 3, "target": 1, "ach": 33.3333, "rag": "red", "score": 1 },
+    { "name": "down zero actual", "dir": "down", "actual": 0, "target": 2, "ach": 120, "rag": "green", "score": 5 },
+    { "name": "down target zero, some", "dir": "down", "actual": 2, "target": 0, "ach": 0, "rag": "red", "score": 1 },
+    { "name": "range inside", "dir": "range", "actual": 5, "low": 4, "high": 6, "ach": 100, "rag": "green", "score": 4 },
+    { "name": "range edge", "dir": "range", "actual": 6, "low": 4, "high": 6, "ach": 100, "rag": "green", "score": 4 },
+    { "name": "range below", "dir": "range", "actual": 3, "low": 4, "high": 6, "ach": 75, "rag": "red", "score": 1 },
+    { "name": "range above", "dir": "range", "actual": 6.4, "low": 4, "high": 6, "ach": 93.75, "rag": "amber", "score": 3 },
+    { "name": "pass yes", "dir": "pass", "actual": 1, "ach": 100, "rag": "green", "score": 4 },
+    { "name": "pass no", "dir": "pass", "actual": 0, "ach": 0, "rag": "red", "score": 1 },
+    { "name": "no result", "dir": "up", "actual": null, "target": 10, "ach": null, "rag": null, "score": null }
+  ]
+}

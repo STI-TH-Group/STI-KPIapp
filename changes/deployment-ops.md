@@ -73,6 +73,13 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Log
 
+### 2026-12-24: Runs on a development computer; production target is a Linux VM
+- **What:** `node tools/dev.mjs` starts the database, API (5230) and web app (5330). The intended production host is now the Linux VM 192.168.90.220 with Docker, with the database on 192.168.90.219, not IIS as in the baseline above.
+- **Why:** Owner's decision: settle the app on the development computer first, then deploy.
+- **Files:** `tools/dev.mjs`, `README.md`, `.gitignore`
+- **Impact:** The IIS, App Pool and server-folder parts of the baseline need rewriting when the deployment is designed.
+- **Ref:** [database.md](database.md)
+
 ### 2026-11-12: Design baseline recorded from TDD v0.5
 - **What:** Recorded the deployment design: hosting, gateway, config on both sides, network, build, NFRs, roadmap.
 - **Why:** Starting point for change tracking before Phase 1.

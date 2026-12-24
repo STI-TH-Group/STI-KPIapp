@@ -1,0 +1,13 @@
+# dev machine only: portable MySQL, its data, uploads, logs
+.dev/
+bin/
+obj/
+node_modules/
+dist/
+# local settings hold passwords and the JWT key
+appsettings.Local.json
+appsettings.Production.json
+# build output of STI.Kpi.Web
+src/STI.Kpi.Api/wwwroot/
+*.log
+*.tsbuildinfo

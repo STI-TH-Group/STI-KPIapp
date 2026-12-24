@@ -53,11 +53,56 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 - `sti_kpi` is backed up nightly, together with `shared\config` and `shared\data\uploads`.
 
 ## Open items
+- [x] (closed 2026-12-24: MySQL 8 on 192.168.90.219) Confirm the target MySQL version: the MySQL server 192.168.0.250 (which hosts schema `pps2`) is **5.7.25**, the TDD assumes 8 (draft migrations are written for 5.7)
+- [ ] Decide where STI Main's token lives for the userinfo check (`auth_session` has no column for it)
+- [x] Test the draft migrations on a real MySQL 5.7 (throwaway schema) before the first run on the server — done 2026-11-13 in a local Docker `mysql:5.7.44` container (see log); still not run on the MySQL server 192.168.0.250
 - [ ] Which 2026 base KPIs are kept for 2027 (drives the `base_kpi` seed)
 - [ ] Base/Goal weight range for division and team sets (`layer_split_json`)
 - [ ] Fiscal year, number of teams and owners (drives the `cycle`, `period` and `org_unit` seed)
 
 ## Log
+
+### 2026-12-24: Migration 009 and a private development database
+- **What:** `009_entry_submission.sql` adds table `entry_submission` (which unit has sent which month) and column `base_kpi.detail_json`. `tools/dev.mjs` runs a private MySQL 8.4 on port 3307, reachable from the same computer only, with `sti_kpi_dev` and the throw-away `sti_kpi_test`.
+- **Why:** A sent month has to be recorded per unit; the base-KPI screen needs the full 2026 detail.
+- **Files:** `src/STI.Kpi.Api/Database/`, `tools/dev.mjs`
+- **Impact:** The new server's database has 001-008 only and needs 009 before the app uses it.
+- **Ref:** TDD v0.5 section 3
+
+### 2026-12-24: Schema `sti_kpi` created on 192.168.90.219 (MySQL 8 in Docker)
+- **What:** The user ran `setup/kpi.sh` (new; runs `install_mysql8.sql` inside the MySQL container) on 192.168.90.219. Result from the user's screenshot: 22 tables. Data is on the host at `/home/mysql8/data` (bind mount to `/var/lib/mysql`), so it survives removal of the container.
+- **Why:** New home for the KPI database on MySQL 8, as the TDD assumes.
+- **Files:** `src/STI.Kpi.Api/Database/setup/kpi.sh`, `src/STI.Kpi.Api/Database/setup/install_mysql8.sql`
+- **Impact:** Still to do: (1) create `sti_kpi_app` once the KPI API host is known; (2) port 3306 was not reachable from the dev machine; (3) nightly backup is not set up; (4) decide what to do with the old `sti_kpi` on 192.168.0.250 (seed rows only).
+- **Ref:** entry below
+
+### 2026-12-24: Single install file for MySQL 8, tested locally (not yet run on 192.168.90.219)
+- **What:** Added `setup/install_mysql8.sql`: creates schema `sti_kpi` and runs migrations `001`, `003`–`008` (joined unchanged). Tested twice in a row on a throwaway local MySQL 8.4.6: no errors, 22 tables, 24 foreign keys, all `utf8mb4_unicode_ci`, seed present, Thai text stored correctly. Only warnings: `TINYINT(1)` display width is deprecated (harmless).
+- **Why:** The KPI database is to be created on a new MySQL 8 server, 192.168.90.219.
+- **Files:** `src/STI.Kpi.Api/Database/setup/install_mysql8.sql`
+- **Impact:** **Not yet run on 192.168.90.219** (only SSH is reachable from the dev machine; port 3306 is not). `sti_kpi` on 192.168.0.250 still exists and holds seed rows only, so there is no data to move. The file creates no accounts. `pps2` stays on 192.168.0.250, so `sti_kpi_erp` must be created there, not on the new server. The file is generated: edit the migrations, then rebuild it.
+- **Ref:** entries below
+
+### 2026-11-13: Schema `sti_kpi` created on 192.168.0.250 and migrations applied
+- **What:** The schema `sti_kpi` was created by the user (utf8mb4 / `utf8mb4_unicode_ci`, set after creation). Then `001`, `003`–`008` were applied to the empty schema: 22 tables, 24 foreign keys, all `utf8mb4_unicode_ci`; `schema_migration` lists 001, 003–008; seed has cycle 2027 (`setting`) and its default scoring rule (JSON valid). Only schema `sti_kpi` was written; `pps2` was not touched.
+- **Why:** Prepare the database side ahead of the app, as requested.
+- **Files:** none in the repo (applied with a throwaway runner outside the repo)
+- **Impact:** (1) **The accounts `sti_kpi_app` and `sti_kpi_erp` are NOT created yet**: the KPI API host IP is not known. (2) `001_core.sql` is still our placeholder; if the template's real file differs, the three tables (`schema_migration`, `local_user`, `audit_log`) are empty and can be rebuilt. (3) The TDD deviations in the entry below are applied as drafted; they are cheap to change while the tables are empty. (4) Nothing in the app reads or writes `sti_kpi` yet.
+- **Ref:** entries below; TDD section 3
+
+### 2026-11-13: Draft migrations tested on MySQL 5.7.44 (local throwaway container)
+- **What:** Ran `setup/00_create_schema_and_users.sql` (placeholders substituted) and migrations `001`, `003`–`008` on a throwaway Docker `mysql:5.7.44` (server charset utf8, default sql_mode incl. STRICT and ONLY_FULL_GROUP_BY), twice in a row. Result: no errors; 22 tables, 24 foreign keys (including the deferred `fk_kpi_target_cr`), all `utf8mb4_unicode_ci`; the second run changed nothing (idempotent; the FK guard in 006 prints `1` by design). `008` seeded cycle 2027 + scoring rule with valid JSON. Grants: `sti_kpi_app` ALL on `sti_kpi.*`, `sti_kpi_erp` SELECT on `pps2.*` only. Spot checks: Thai text round-trips; `kpi_actual` rejects a duplicate (kpi, period); `assessment` holds system + self + reviewer for one KPI/period; a bad `change_request_id` is rejected by the FK.
+- **Why:** The drafts were only checked statically; this was the open item before any run on the MySQL server 192.168.0.250.
+- **Files:** none changed (test only); container removed afterwards
+- **Impact:** Still **not run on the MySQL server 192.168.0.250**. Not covered: the real `001_core.sql` from the template (ours is a placeholder), MySQL 8 behaviour, and the app's own queries.
+- **Ref:** entry below; TDD section 3
+
+### 2026-11-13: Draft migrations for MySQL 5.7 (not yet run anywhere)
+- **What:** Drafted `src/STI.Kpi.Api/Database/setup/00_create_schema_and_users.sql` and migrations `001`, `003`–`008` (22 tables). Written for **MySQL 5.7.25**, the version on the MySQL server 192.168.0.250 (the same server that hosts schema `pps2`); the TDD says MySQL 8. Explicit utf8mb4 (server default is utf8), `VARCHAR` instead of `ENUM`, JSON columns without defaults, FK added after the fact for `kpi_target.change_request_id`.
+- **Why:** Review before creating schema `sti_kpi` on the MySQL server 192.168.0.250. Checked only statically (FK order, no 8.0-only syntax); **not run against MySQL 5.7**: no local MySQL and Docker was not running.
+- **Files:** `src/STI.Kpi.Api/Database/setup/00_create_schema_and_users.sql`, `src/STI.Kpi.Api/Database/Migrations/001_core.sql`, `003_kpi_org.sql`, `004_kpi_register.sql`, `005_kpi_results.sql`, `006_kpi_review.sql`, `007_kpi_platform.sql`, `008_seed_reference.sql`
+- **Impact:** Deviations from TDD v0.5 to confirm (also fold into TDD v0.6): (1) `kpi` gets `name`/`name_th`, missing from the TDD table; (2) `assessment` unique key is `(kpi_id, period_id, kind)`, because the TDD's `(kpi_id, period_id)` cannot hold system + self + reviewer rows; (3) `erp_import_run.rows` renamed `rows_imported` (ROWS is reserved in MySQL 8); (4) `001_core.sql` is a placeholder: the template file is not in this repo; (5) `person_kpi`/`person_assessment` (2028) not drafted. Open questions: where STI Main's token is stored for the 15-minute userinfo check (no column in `auth_session`), and which MySQL version KPI really targets.
+- **Ref:** [auth-security.md](auth-security.md), [deployment-ops.md](deployment-ops.md); TDD section 3
 
 ### 2026-11-12: Design baseline recorded from TDD v0.5
 - **What:** Recorded the data model: conventions, all tables, seed data, volume and backup.
