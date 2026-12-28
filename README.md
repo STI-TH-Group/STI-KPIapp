@@ -3,7 +3,7 @@
 KPI application for STI Precision Co., Ltd. Same stack as the sales CRM (STI-C): Node.js, Express, MySQL 8.4, plain
 HTML/CSS/JavaScript, no build step.
 
-Status: **step 0.3** (teams, KPI library, team JDs, approval, monthly lists). Design: `Doc/STI_KPI_App_TDD.html` (EN-TH).
+Status: **step 1.1** (teams, KPI library, team JDs, approval, monthly lists, monthly results). Design: `Doc/STI_KPI_App_TDD.html` (EN-TH).
 
 ## Run it on your computer
 

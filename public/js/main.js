@@ -9,6 +9,7 @@ import { jdPage } from './jd.js';
 import { libraryPage } from './library.js';
 import { listsPage } from './lists.js';
 import { orgPage } from './org.js';
+import { resultsPage } from './results.js';
 import { strategyPage } from './strategy.js';
 import { teamsPage } from './teams.js';
 import { usersPage } from './users.js';
@@ -16,15 +17,21 @@ import { usersPage } from './users.js';
 const root = document.getElementById('app');
 const collapseKey = 'sti-k-collapsed';
 const PAGES = [
-  { group: 'KPI' },
-  { id: 'home', icon: 'bi-person-badge', en: 'My teams', th: 'ทีมและสิทธิ์ของฉัน', render: homePage },
+  // The months: what a team plans, reaches and gets approved.
+  { group: 'KPI · งาน KPI รายเดือน' },
+  { id: 'home', icon: 'bi-speedometer2', en: 'My team KPIs', th: 'KPI ทีมของฉัน', short: 'My KPIs', render: homePage },
   { id: 'lists', icon: 'bi-calendar3', en: 'Monthly KPIs', th: 'KPI รายเดือน', short: 'Monthly', render: listsPage },
-  { id: 'library', icon: 'bi-collection', en: 'KPI library', th: 'คลัง KPI', short: 'Library', render: libraryPage },
-  { id: 'strategy', icon: 'bi-signpost-split', en: 'Strategy map', th: 'ผังกลยุทธ์', short: 'Strategy', bottom: false, render: strategyPage },
-  { id: 'jd', icon: 'bi-person-workspace', en: 'Team JD', th: 'JD ของทีม', short: 'JD', render: jdPage },
+  { id: 'results', icon: 'bi-graph-up-arrow', en: 'Results', th: 'ผลลัพธ์', render: resultsPage },
   { id: 'approvals', icon: 'bi-check2-square', en: 'Approvals', th: 'ส่งและอนุมัติ', perm: 'revisions', render: approvalsPage },
+  // Where the KPIs come from.
+  { group: 'KPI library · คลัง KPI' },
+  { id: 'library', icon: 'bi-collection', en: 'KPI library', th: 'คลัง KPI', short: 'Library', render: libraryPage },
+  { id: 'strategy', icon: 'bi-signpost-split', en: 'Strategy map', th: 'ผังกลยุทธ์', bottom: false, render: strategyPage },
+  // Who is who.
+  { group: 'Organisation · องค์กร' },
   { id: 'org', icon: 'bi-diagram-2', en: 'Org chart', th: 'ผังองค์กร', bottom: false, render: orgPage },
   { id: 'teams', icon: 'bi-diagram-3', en: 'Teams', th: 'ฝ่าย ส่วนงาน และทีม', bottom: false, render: teamsPage },
+  { id: 'jd', icon: 'bi-person-workspace', en: 'Team JD', th: 'JD ของทีม', bottom: false, render: jdPage },
   { id: 'approvers', icon: 'bi-patch-check', en: 'Approver groups', th: 'กลุ่มผู้อนุมัติ', bottom: false, render: approversPage },
   { group: 'System · ระบบ', perm: 'administer' },
   { id: 'users', icon: 'bi-people', en: 'Users', th: 'ผู้ใช้และสิทธิ์', perm: 'administer', bottom: false, render: usersPage },

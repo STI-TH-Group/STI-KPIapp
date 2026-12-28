@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.31, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.32, on the STI-C stack.
 
 ### Stack and role
 - **React 19 + Vite + TypeScript + Tailwind 4**. `npm run dev` on port **5330**, proxying `/api` to 5230.
@@ -66,6 +66,12 @@ The prototype is vanilla JS in one file. It is the reference for screens and wor
 - [ ] Assignment picker: no staff search is available to KPI yet, so admins may have to type usernames (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-28: Results, the month on the first page, and a regrouped menu
+- **What:** New page Results. The first page is now My team KPIs: the month's KPIs with target, result, level and score. The menu is grouped into KPI, KPI library, Organisation and System.
+- **Why:** Members could only see the plan, and the menu mixed KPI pages with organisation pages.
+- **Files:** `public/js/{results,home,main,lists}.js`, `public/css/app.css`, `scripts/ui-check.js`
+- **Impact:** Team JD is no longer in the bottom bar on a phone; Results is.
 
 ### 2026-12-28: Weights with sliders
 - **What:** Weights: a slider and a number per KPI, all KPIs of a month in one dialog, Share equally, and a running total of 100: amber below, red above. Submit is off until every planned month totals 100.

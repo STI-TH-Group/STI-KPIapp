@@ -8,7 +8,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.31, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.32, on the STI-C stack.
 
 ### Principles
 - Staff sign in **only through STI Main** with their AD account. KPI has no staff login form, never sees an AD password and never talks to Active Directory.
@@ -116,6 +116,12 @@ KPI endpoints: `GET /sso/start`, `GET /sso/callback`, `POST /api/auth/session`, 
 - [x] ~~AD groups or STI Main per-app permissions?~~ Settled: AD groups (STI Main has no per-app permissions)
 
 ## Log
+
+### 2026-12-28: Who enters and confirms results
+- **What:** Only the management of a team enters its figures (`canLogResults`). Members read. The approver group confirms, never the person who submitted. An administrator can only reopen a closed month, with a reason. A running month is visible to the team, its management and its approvers; a closed one to everyone signed in.
+- **Why:** Decision of 28 December.
+- **Files:** `src/perm.js`, `src/routes/results.js`
+- **Impact:** Everything is written to the audit log.
 
 ### 2026-12-28: Who prepares and who approves a monthly list
 - **What:** Members and the management of a team prepare its list. The group in the team profile approves it, never the person who submitted it. Drafts are read by them and by Management.

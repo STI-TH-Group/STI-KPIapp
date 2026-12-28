@@ -3,11 +3,11 @@ import { changesCard, versionBar } from './approvals.js';
 import { api, badgeOf, buttons, dialog, empty, esc, field, onSubmit, table, toast, values } from './lib.js';
 import { TYPES, typeBadge } from './library.js';
 
-const EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], ALL = EN.map((_, i) => i + 1);
+export const EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], ALL = EN.map((_, i) => i + 1);
 const WHAT = { empty: 'No KPIs yet · ยังไม่มี KPI', goal: 'a Goal KPI · KPI ตามเป้าหมาย', base: 'a Base KPI · KPI พื้นฐาน', approval: 'KPI not approved yet · KPI ยังไม่อนุมัติ', retired: 'KPI retired · KPI เลิกใช้แล้ว', check: 'confirm the target · ยืนยันเป้าหมาย', target: 'target · เป้าหมาย', weight: 'weight · น้ำหนัก', total: 'weights must total 100 · น้ำหนักต้องรวมเป็น 100', owner: 'owner · ผู้รับผิดชอบ', started: 'month has started, changes come too late · เดือนเริ่มแล้ว แก้ไขไม่ทัน' };
-const STATUS = { DRAFT: ['Draft · ร่าง', 'warn'], SUBMITTED: ['Waiting for approval · รออนุมัติ', 'info'] };
-const num = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 4 }), SIGN = { HIGHER: '≥ ', LOWER: '≤ ', RANGE: '' };
-const targetOf = (i) => (i.targetType === 'REPORT' ? (i.report ?? '') : i.targetType === 'NUMBER' && i.target !== null ? `${i.direction === 'LOWER' && i.target === 0 ? '' : SIGN[i.direction] ?? ''}${num(i.target)}${i.direction === 'RANGE' && i.targetMax !== null ? `–${num(i.targetMax)}` : ''}${i.unit ? ` ${i.unit}` : ''}` : '');
+export const STATUS = { DRAFT: ['Draft · ร่าง', 'warn'], SUBMITTED: ['Waiting for approval · รออนุมัติ', 'info'] };
+export const num = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 4 }), SIGN = { HIGHER: '≥ ', LOWER: '≤ ', RANGE: '' };
+export const targetOf = (i) => (i.targetType === 'REPORT' ? (i.report ?? '') : i.targetType === 'NUMBER' && i.target !== null ? `${i.direction === 'LOWER' && i.target === 0 ? '' : SIGN[i.direction] ?? ''}${num(i.target)}${i.direction === 'RANGE' && i.targetMax !== null ? `–${num(i.targetMax)}` : ''}${i.unit ? ` ${i.unit}` : ''}` : '');
 /** 1, 2, 3, 6 becomes Jan–Mar, Jun. */
 const spans = (months, names = EN) => months.reduce((all, m) => { const last = all.at(-1); if (last && last[1] === m - 1) last[1] = m; else all.push([m, m]); return all; }, []).map(([a, b]) => (a === b ? names[a - 1] : `${names[a - 1]}–${names[b - 1]}`)).join(', ');
 const FIELDS = ['definitionId', 'targetType', 'target', 'targetMax', 'report', 'weight', 'owner', 'baseline', 'note'], alike = (a, b) => FIELDS.every((f) => a[f] === b[f]);
@@ -16,7 +16,7 @@ function inWords(items) {
   const parts = []; for (const i of items) { const p = parts.find((x) => alike(x[0], i)); if (p) p.push(i); else parts.push([i]); }
   return parts.map((p) => `${spans(p.map((i) => i.month))}: ${targetOf(p[0]) || 'no target · ไม่มีเป้าหมาย'}, weight · น้ำหนัก ${p[0].weight ?? '–'}${p[0].owner ? `, ${p[0].owner}` : ''}${p[0].versionNo ? `, KPI v${p[0].versionNo}` : ''}${p[0].baseline ? `, baseline · ค่าฐาน ${p[0].baseline}` : ''}${p[0].note ? `\n${p[0].note}` : ''}`).join('\n');
 }
-const sumOf = (list) => list.reduce((n, i) => n + Math.round((Number(i.weight) || 0) * 100), 0) / 100;
+export const sumOf = (list) => list.reduce((n, i) => n + Math.round((Number(i.weight) || 0) * 100), 0) / 100;
 /** 85 of 100, and what is left or too much. */
 const balance = (t) => `<span class="balance ${t === 100 ? 'ok' : t > 100 ? 'over' : 'off'}">Weight · น้ำหนัก ${num(t)} / 100${t < 100 ? ` · ${num(Math.round((100 - t) * 100) / 100)} left · เหลือ` : t > 100 ? ` · ${num(Math.round((t - 100) * 100) / 100)} too much, can’t be submitted · เกิน ส่งอนุมัติไม่ได้` : ''}</span><progress class="meter ${t > 100 ? 'over' : t === 100 ? 'ok' : ''}" max="100" value="${Math.min(t, 100)}" aria-hidden="true"></progress>`;
 /** A slider with its number. The number also takes decimals, such as 33.33. */
@@ -25,6 +25,7 @@ const bindSliders = (el, show) => el.querySelectorAll('.slide').forEach((x) => {
 const byKpi = (items) => Map.groupBy(items, (i) => i.libraryId);
 
 export async function listsPage(main, me, unit, year, view) {
+  const opened = /^m([1-9]|1[0-2])$/.exec(view ?? ''); if (opened) chosen.set(`${unit}/${year}`, Number(opened[1])); // from My team KPIs: #lists/3/2027/m1
   if (/^\d+$/.test(unit ?? '') && /^\d+$/.test(year ?? '')) return teamPage(main, me, unit, year, view === 'live');
   const d = await api(`/lists${/^\d+$/.test(year ?? '') ? `?year=${year}` : ''}`), mine = d.units.filter((u) => u.canEdit), approve = d.units.filter((u) => u.canApprove && !u.canEdit), rest = d.units.filter((u) => !u.canEdit && !u.canApprove);
   const strip = (u) => `<span class="strip" role="img" aria-label="Ready · พร้อม: ${spans(ALL.filter((m) => u.months[m - 1].ready)) || 'none · ไม่มี'}">${u.months.map((m, i) => `<i class="${m.ready ? 'ok' : m.goal + m.base ? 'some' : ''}" title="${EN[i]} · ${TH[i]}: Goal ${m.goal}, Base ${m.base}">${EN[i][0]}</i>`).join('')}</span>`;

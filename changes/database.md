@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.31, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.32, on the STI-C stack.
 
 ### Conventions (`Standard/docs/04-mysql.md`)
 - MySQL 8, schema **`sti_kpi`**, `utf8mb4_unicode_ci`. KPI owns its database. **ERP schemas are never written to.**
@@ -64,6 +64,12 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 - [ ] Scoring code: `bands_json` stores 4 bands (110/100/90/80 → 5/4/3/2); achievement below 80 must score 1
 
 ## Log
+
+### 2026-12-28: Monthly results
+- **What:** `kpi_month` (one row per team and month), `kpi_result` (every figure entered; rows are only added), `kpi_month_score` (level and points kept at closing).
+- **Why:** Step 1.1.
+- **Files:** `db/014_results.sql`, `src/dictionary.js`, `Doc/data-dictionary.md`
+- **Impact:** New tables only.
 
 ### 2026-12-28: Comment of the weight column
 - **What:** `db/013_weight_comment.sql`: weight is the share of the month in %, total 100.

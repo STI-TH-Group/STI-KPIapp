@@ -21,6 +21,9 @@ Generated from the database by `npm run docs:dictionary`. Don't edit: change `db
 - [kpi_register](#kpi_register): A team and a year: the lasting record of its monthly list.
 - [kpi_list](#kpi_list): Versions of a monthly list. One approved and at most one open version per team and year.
 - [kpi_list_item](#kpi_list_item): A KPI on one month of a list, with its target and weight. The weights of a month total 100 before the list can be submitted.
+- [kpi_month](#kpi_month): The results of a team in one month: open, submitted or closed.
+- [kpi_result](#kpi_result): Every figure entered for a KPI. The newest counts.
+- [kpi_month_score](#kpi_month_score): Level and points of each KPI, kept when the month is closed.
 - [approval_log](#approval_log): Every submit, take back, return and approval of a version.
 - [strategy_action](#strategy_action): Key actions of a strategy, as text from the approved document.
 - [company_statement](#company_statement): Vision, mission and core values, word for word from the approved document.
@@ -361,6 +364,57 @@ A KPI on one month of a list, with its target and weight. The weights of a month
 | `owner_title` | varchar(200) |  |  | Position that answers for the result, not a name |
 | `baseline` | varchar(500) |  |  | Where the team starts from, and the period |
 | `note` | varchar(2000) |  |  | Free text. Remark, or the wording of the imported file |
+
+## kpi_month
+
+The results of a team in one month: open, submitted or closed.
+
+| Column | Type | Required | Key | Meaning |
+|---|---|---|---|---|
+| `id` | int unsigned | yes | primary | Key |
+| `unit_id` | int unsigned | yes | → org_unit | Unit |
+| `year_no` | smallint unsigned | yes |  | Calendar year |
+| `month_no` | tinyint unsigned | yes |  | 1 to 12 |
+| `list_id` | int unsigned | yes | → kpi_list | The approved version of the monthly list the results belong to |
+| `status_code` | enum(OPEN, SUBMITTED, CLOSED) | yes |  | Open for figures, waiting to be confirmed, or closed |
+| `score` | decimal(6, 2) |  |  | Points weighed over the KPIs that were due, kept when the month is closed. 100 = every KPI passed |
+| `version` | int unsigned | yes |  | Counts changes; stops two people overwriting each other |
+| `submitted_by` | int unsigned |  |  | Who submitted the results |
+| `submitted_at` | datetime |  |  | When they were submitted |
+| `decided_by` | int unsigned |  |  | Who confirmed, returned or reopened the month last |
+| `decided_at` | datetime |  |  | When that was |
+| `comment` | varchar(500) |  |  | Why it was returned or reopened |
+| `created_at` | datetime | yes |  | When it was added |
+
+## kpi_result
+
+Every figure entered for a KPI. The newest counts.
+
+| Column | Type | Required | Key | Meaning |
+|---|---|---|---|---|
+| `id` | int unsigned | yes | primary | Key |
+| `month_id` | int unsigned | yes | → kpi_month | Team and month |
+| `library_id` | int unsigned | yes | → kpi_library | The KPI |
+| `value` | decimal(18, 4) |  |  | The figure reached. For a report: the baseline figure, if there is one |
+| `is_delivered` | tinyint(1) |  |  | Report only: 1 = delivered on time, 0 = late or missing |
+| `comment` | varchar(1000) |  |  | Explanation. Required below Pass |
+| `evidence` | varchar(500) |  |  | Document number or link |
+| `entered_by` | int unsigned | yes | → app_user | Who entered it |
+| `entered_at` | datetime | yes |  | When it was entered |
+
+## kpi_month_score
+
+Level and points of each KPI, kept when the month is closed.
+
+| Column | Type | Required | Key | Meaning |
+|---|---|---|---|---|
+| `month_id` | int unsigned | yes | primary, → kpi_month | Team and month |
+| `library_id` | int unsigned | yes | primary | The KPI |
+| `result_id` | int unsigned | yes | → kpi_result | The result that counted |
+| `achievement` | decimal(12, 2) |  |  | Result against target in percent. Empty where the KPI has no percentage |
+| `level_code` | enum(FAIL, PARTIAL, PASS, BEYOND) | yes |  | One of the four levels |
+| `points` | smallint unsigned | yes |  | Points of the level |
+| `weight` | decimal(8, 2) | yes |  | Weight in the approved list |
 
 ## approval_log
 

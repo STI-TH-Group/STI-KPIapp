@@ -30,6 +30,13 @@ await pool.query("INSERT INTO approver_member (group_id, user_id) SELECT g.id, u
 await pool.query("INSERT INTO unit_person (unit_id, full_name, title, source_doc, check_note, is_head) SELECT id, 'สมหญิง ทดสอบ', 'หัวหน้างาน', 'Test chart', 'Test check', 1 FROM org_unit WHERE code IN ('NP', 'NP-TAPC', 'QC')");
 // A small library, loaded the way the real one is.
 const loaded = spawnSync(process.execPath, ['scripts/import-library.js', 'test/library-sample.json'], { env: { ...env, DB_USER: env.TEST_DB_USER, DB_PASSWORD: env.TEST_DB_PASSWORD, DB_NAME: database.database }, encoding: 'utf8' }); if (loaded.status) throw new Error(loaded.stderr);
+// A team in February 2027 with an approved list for January: its management, a member, and a second approver.
+await Promise.all([add('lead', { edit_base_kpi: 1 }), add('worker'), add('second')]);
+await pool.query("INSERT INTO team_member (unit_id, user_id) SELECT o.id, u.id FROM org_unit o, app_user u WHERE o.code = 'HR' AND u.username IN ('lead', 'worker')");
+await pool.query("INSERT INTO approver_member (group_id, user_id) SELECT p.approver_group_id, u.id FROM org_placement p JOIN org_unit o ON o.id = p.unit_id, app_user u WHERE o.code = 'HR' AND u.username = 'second'");
+await pool.query("INSERT INTO kpi_register (unit_id, year_no) SELECT id, 2027 FROM org_unit WHERE code = 'HR'"); await pool.query("INSERT INTO kpi_list (register_id, version_no, status_code) SELECT r.id, 1, 'APPROVED' FROM kpi_register r JOIN org_unit o ON o.id = r.unit_id WHERE o.code = 'HR'");
+await pool.query("INSERT INTO kpi_list_item (list_id, month_no, library_id, target_type, target_value, report_text, weight, owner_title) SELECT v.id, m.n, l.id, IF(l.code = 'S-K1', 'NUMBER', 'REPORT'), IF(l.code = 'S-K1', 2.5, NULL), IF(l.code = 'S-K1', NULL, 'Baseline report'), IF(l.code = 'S-K1', 60, 40), 'Supervisor' FROM kpi_list v JOIN kpi_register r ON r.id = v.register_id JOIN org_unit o ON o.id = r.unit_id JOIN kpi_library l ON l.code IN ('S-K1', 'B-K1') JOIN (SELECT 1 AS n UNION SELECT 2) m WHERE o.code = 'HR' AND v.status_code = 'APPROVED'");
+const february = createApp({ pool, config: { ...appConfig({ ENVIRONMENT_NAME: 'Test' }), today: () => '2027-02-03' }, log: { error: console.error, warn() {}, info() {} } }).listen(0), later = `http://127.0.0.1:${february.address().port}`;
 const browser = await chromium.launch({ channel: 'chrome' }), problems = []; let screens = 0;
 
 async function session(name, { width = 1366, height = 800, theme = 'dark', refusals = /401/, userAgent } = {}, steps) {
@@ -64,7 +71,7 @@ const everyPage = (user, count) => async ({ page, look, signIn }) => {
 };
 await Promise.all([
   session('admin', {}, async (s) => {
-    await everyPage('boss', 11)(s); await s.page.click('.menu a[href="#users"]'); await s.page.waitForSelector('main h1:has-text("Users")'); await s.page.waitForSelector('tr:has-text("newbie"):has-text("New password due")'); if (await s.page.$('tr:has-text("guest"):has-text("New password due")')) throw new Error('an invited person needs no password'); await s.look('users-status');
+    await everyPage('boss', 12)(s); await s.page.click('.menu a[href="#users"]'); await s.page.waitForSelector('main h1:has-text("Users")'); await s.page.waitForSelector('tr:has-text("newbie"):has-text("New password due")'); if (await s.page.$('tr:has-text("guest"):has-text("New password due")')) throw new Error('an invited person needs no password'); await s.look('users-status');
     const { page, look, signIn } = s;
     await page.click('#add'); await page.fill('dialog [name=username]', 'malee'); await page.fill('dialog [name=fullName]', 'มาลี ทดสอบ'); await look('add-user');
     await page.click('dialog [type=submit]'); const password = await page.innerText('.secret'); await page.click('dialog [data-close]');
@@ -78,15 +85,15 @@ await Promise.all([
     await page.fill('[name=current]', password); await page.fill('[name=next]', PASSWORD); await page.fill('[name=again]', PASSWORD); await page.click('[type=submit]');
     await page.waitForSelector('main h1');
   }),
-  session('sales', { theme: 'light' }, everyPage('somchai', 9)),
+  session('sales', { theme: 'light' }, everyPage('somchai', 10)),
   session('light', { theme: 'light' }, async (s) => {
-    await everyPage('boss', 11)(s); await s.page.click('#account'); await s.look('account'); await s.page.keyboard.press('Escape');
+    await everyPage('boss', 12)(s); await s.page.click('#account'); await s.look('account'); await s.page.keyboard.press('Escape');
     await s.page.click('#theme'); await s.page.reload(); await s.page.waitForSelector('main h1');
     if (await s.page.evaluate(() => document.documentElement.dataset.theme) !== 'dark') throw new Error('the chosen theme should be kept');
   }),
-  session('light-phone', { width: 390, height: 844, theme: 'light' }, everyPage('somchai', 9)),
-  session('phone', { width: 390, height: 844 }, async (s) => { await everyPage('boss', 11)(s); await s.page.click('#account'); await s.look('account'); await s.page.mouse.click(4, 600); if (await s.page.isVisible('#logout')) throw new Error('a click elsewhere should close the menu'); await s.page.click('#toggle'); await s.look('menu'); await s.page.mouse.click(380, 600);
-    for (const id of ['approvals', 'jd', 'lists', 'library', 'home']) { await s.page.click(`.bottombar a[href="#${id}"]`); await s.page.waitForSelector(`.bottombar a.on[href="#${id}"]`); }
+  session('light-phone', { width: 390, height: 844, theme: 'light' }, everyPage('somchai', 10)),
+  session('phone', { width: 390, height: 844 }, async (s) => { await everyPage('boss', 12)(s); await s.page.click('#account'); await s.look('account'); await s.page.mouse.click(4, 600); if (await s.page.isVisible('#logout')) throw new Error('a click elsewhere should close the menu'); await s.page.click('#toggle'); await s.look('menu'); await s.page.mouse.click(380, 600);
+    for (const id of ['approvals', 'lists', 'library', 'home']) { await s.page.click(`.bottombar a[href="#${id}"]`); await s.page.waitForSelector(`.bottombar a.on[href="#${id}"]`); }
     if (await s.page.$$eval('.bottombar a', (all) => all.some((a) => a.scrollWidth > a.clientWidth))) throw new Error('a name in the bottom bar is cut off');
     await s.page.goto(`${base}/#teams`); await s.page.waitForSelector('.unit'); await s.page.evaluate(() => scrollTo(0, document.body.scrollHeight)); if (await s.page.evaluate(() => document.querySelector('.note-below').getBoundingClientRect().bottom > document.querySelector('.bottombar').getBoundingClientRect().top)) throw new Error('the bottom bar covers the end of the page'); await s.look('page-end');
   }),
@@ -144,6 +151,21 @@ await Promise.all([
     await page.click('.months [data-month="4"]'); await page.waitForSelector('main h2:has-text("Apr")'); await page.click('#copy'); await look('copy'); await page.click('dialog [type=submit]'); await page.waitForSelector('.month tbody tr:nth-child(2)'); await page.click('#add'); await page.fill('dialog [name=q]', 'B-K2'); await page.waitForSelector('dialog details[open] [data-pick]'); await look('add'); await page.click('[data-pick]'); await page.selectOption('dialog [name=targetType]', 'REPORT'); await page.fill('dialog [name=report]', 'Baseline'); await page.fill('dialog [name=weight]', '20'); await page.click('dialog [type=submit]'); await page.waitForSelector('.month tbody tr:nth-child(3)'); await look('april'); await page.waitForSelector('.balance.over:has-text("20 too much")'); if (await page.isEnabled('[data-step=submit]')) throw new Error('over 100 can’t be submitted'); await look('over'); await page.click('#weights'); await page.fill('dialog [type=range] >> nth=0', '90'); if (await page.inputValue('dialog [name=w] >> nth=0') !== '90') throw new Error('the slider sets the number'); await page.waitForSelector('dialog .balance.over'); await look('weights-over'); await page.click('#even'); await page.waitForSelector('dialog .balance.ok'); await look('weights'); await page.click('dialog [type=submit]'); await page.waitForSelector('.month .balance.ok');
     await page.setViewportSize({ width: 390, height: 844 }); await look('phone'); await page.click('#weights'); await look('phone-weights'); await page.click('dialog [data-close]'); await page.click('[data-kpi]'); await look('phone-kpi'); await page.click('dialog [data-close]'); await page.goto(`${base}/#lists`); await page.waitForSelector('.strip'); await look('phone-all');
   }),
+  // A team member sees the KPIs of the month on the first page.
+  session('month', {}, async ({ page, look, signIn }) => {
+    await signIn('somchai'); await page.waitForSelector('.team-month[open] tbody tr:has-text("S-K1")'); await look('home'); await page.click('.team-month td summary'); await look('measured'); const title = await page.innerText('.month-bar h2');
+    await page.click('[data-to] >> nth=1'); await page.waitForFunction((t) => document.querySelector('.month-bar h2').innerText !== t, title); await look('next'); await page.setViewportSize({ width: 390, height: 844 }); await look('phone'); await page.click('[data-to] >> nth=0'); await page.waitForFunction((t) => document.querySelector('.month-bar h2').innerText === t, title); await page.click('.team-month a:has-text("The whole year")'); await page.waitForSelector('.months .on'); if (!title.includes(await page.innerText('.months .on b'))) throw new Error('the year should open on the same month');
+  }),
+  // The management enters January, a member only follows it, a second person confirms.
+  session('results', {}, async ({ page, look, signIn }) => {
+    const enter = async (user) => { await page.context().clearCookies(); await page.goto(later); await page.reload(); await signIn(user); await page.waitForSelector('main h1'); }, open = async () => { await page.click('.menu a[href="#results"]'); await page.click('[data-to] >> nth=0'); await page.waitForSelector('.month-bar h2:has-text("Jan 2027")'); };
+    await enter('worker'); await page.waitForSelector('.team-month:has-text("No result yet")'); await look('member'); await page.click('a:has-text("Open the results")'); await page.waitForSelector('.score-card'); if (await page.$('[data-log], [data-step]')) throw new Error('a member only reads');
+    await enter('lead'); await open(); await look('teams'); await page.click('tr:has-text("HR") a, tr:has-text("Human") a'); await page.waitForSelector('[data-log]'); await look('empty');
+    await page.click('tr:has-text("S-K1") [data-log]'); await look('form'); await page.fill('dialog [name=value]', '2.7'); await page.click('dialog [type=submit]'); await page.waitForSelector('.badge.partial'); await page.click('tr:has-text("B-K1") [data-log]'); await page.selectOption('dialog [name=delivered]', 'yes'); await page.fill('dialog [name=evidence]', 'DOC-1'); await look('form-report'); await page.click('dialog [type=submit]'); await page.waitForSelector('.badge.pass'); await page.waitForSelector('.notice:has-text("comment")'); if (await page.isEnabled('[data-step=submit]')) throw new Error('below Pass needs a comment');
+    await page.click('tr:has-text("S-K1") [data-log]'); await page.fill('dialog [name=comment]', 'New mould being set up'); await page.click('dialog [type=submit]'); await page.waitForSelector('[data-step=submit]:enabled'); await page.click('.results details summary'); await look('entered'); await page.setViewportSize({ width: 390, height: 844 }); await look('phone'); await page.click('[data-log]'); await look('phone-form'); await page.click('dialog [data-close]'); await page.setViewportSize({ width: 1366, height: 800 }); await page.click('[data-step=submit]'); await page.waitForSelector('[data-step=take-back]');
+    await enter('second'); await page.click('.notice a:has-text("Jan 2027")'); await page.waitForSelector('[data-step=confirm]'); await look('decide'); await page.click('[data-step=confirm]'); await page.waitForSelector('.badge.ok:has-text("Closed")'); await page.waitForSelector('.score:has-text("70")'); await look('closed');
+    await enter('reader'); await open(); await page.waitForSelector('tr:has-text("70")'); await look('reader');
+  }),
   // From draft to approved, then a revision that is approved on a phone.
   session('approval', { theme: 'light' }, async ({ page, look, signIn }) => {
     const leave = async (next) => { await page.click('#account'); await page.click('#logout'); await page.waitForSelector('[name=username]'); await signIn(next); await page.waitForSelector('main h1'); };
@@ -166,6 +188,6 @@ await Promise.all([
   }),
   session('wrong', {}, async ({ page, signIn, look }) => { await signIn('boss', 'nope'); await page.waitForFunction(() => document.querySelector('.error').textContent); await look('refused'); }),
 ]);
-await browser.close(); server.close(); server.closeAllConnections(); await pool.end();
+await browser.close(); for (const s of [server, february]) { s.close(); s.closeAllConnections(); } await pool.end();
 console.log(`${screens} screens checked, ${problems.length} problem(s)`); for (const p of new Set(problems)) console.log(' -', p);
 process.exitCode = problems.length ? 1 : 0;

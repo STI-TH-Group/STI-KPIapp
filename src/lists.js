@@ -3,11 +3,11 @@ import { ApiError } from './http.js';
 import { readNumber, readText } from './records.js';
 
 export const FIRST_YEAR = 2027;
-/** Today at STI, as { year, month }. */
-export const nowOf = (req) => { const [year, month] = (req.app.locals.today?.() ?? new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' })).split('-').map(Number); return { year, month }; };
+/** Today at STI, as { year, month }, and first when a trial opens an earlier year. */
+export const nowOf = (req) => { const [year, month] = (req.app.locals.today?.() ?? new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' })).split('-').map(Number), first = req.app.locals.firstYear; return first ? { year, month, first } : { year, month }; };
 /** Next year's list opens in November. */
-export const yearsOpen = ({ year, month }) => { const last = Math.max(FIRST_YEAR, year + (month >= 11 ? 1 : 0)); return Array.from({ length: last - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i); };
-export const nextTwo = ({ year, month }) => [1, 2].map((n) => { const m = month - 1 + n; return { year: year + Math.floor(m / 12), month: (m % 12) + 1 }; }).filter((x) => x.year >= FIRST_YEAR);
+export const yearsOpen = ({ year, month, first = FIRST_YEAR }) => { const last = Math.max(first, year + (month >= 11 ? 1 : 0)); return Array.from({ length: last - first + 1 }, (_, i) => first + i); };
+export const nextTwo = ({ year, month, first = FIRST_YEAR }) => [1, 2].map((n) => { const m = month - 1 + n; return { year: year + Math.floor(m / 12), month: (m % 12) + 1 }; }).filter((x) => x.year >= first);
 
 /** Changes look forward only: once a month has started, its approved list stays as it is. */
 export function lockOf(live, year, now) {
@@ -48,7 +48,7 @@ const num = (v) => (v === null ? null : Number(v));
 export async function readItems(db, listIds) {
   if (!listIds.length) return [];
   const [rows] = await db.query(`SELECT i.list_id AS listId, i.month_no AS month, i.library_id AS libraryId, i.definition_id AS definitionId, i.needs_check AS needsCheck, i.target_type AS targetType, i.target_value AS target, i.target_max AS targetMax, i.report_text AS report, i.weight, i.owner_title AS owner, i.baseline, i.note,
-      l.code, l.type_code AS type, l.retired_at IS NOT NULL AS isRetired, d.name_en AS nameEn, d.name_th AS nameTh, d.unit, d.direction_code AS direction, d.version_no AS versionNo, a.id AS newestId, a.version_no AS newestNo
+      l.code, l.type_code AS type, l.retired_at IS NOT NULL AS isRetired, d.name_en AS nameEn, d.name_th AS nameTh, d.unit, d.direction_code AS direction, d.frequency_code AS frequency, d.formula_en AS formulaEn, d.formula_th AS formulaTh, d.version_no AS versionNo, a.id AS newestId, a.version_no AS newestNo
     FROM kpi_list_item i JOIN kpi_library l ON l.id = i.library_id LEFT JOIN kpi_definition a ON a.library_id = l.id AND a.status_code = 'APPROVED'
       JOIN kpi_definition d ON d.id = COALESCE(i.definition_id, a.id, (SELECT MAX(x.id) FROM kpi_definition x WHERE x.library_id = l.id))
     WHERE i.list_id IN (?) ORDER BY i.month_no, l.type_code, l.sort_order, l.code`, [listIds]);

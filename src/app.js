@@ -9,6 +9,7 @@ import { approversRouter } from './routes/approvers.js';
 import { jdRouter } from './routes/jd.js';
 import { libraryRouter } from './routes/library.js';
 import { listsRouter } from './routes/lists.js';
+import { resultsRouter } from './routes/results.js';
 import { revisionsRouter } from './routes/revisions.js';
 import { teamsRouter } from './routes/teams.js';
 import { usersRouter } from './routes/users.js';
@@ -19,7 +20,7 @@ export const version = JSON.parse(readFileSync(`${root}package.json`, 'utf8')).v
 export function createApp({ pool, config, log = console }) {
   const app = express();
   app.disable('x-powered-by');
-  app.locals.today = config.today; // tests set their own date
+  app.locals.today = config.today; app.locals.firstYear = config.firstYear; // tests and trials set their own
   if (config.trustProxy) app.set('trust proxy', 1);
 
   app.use((_req, res, next) => {
@@ -57,6 +58,7 @@ export function createApp({ pool, config, log = console }) {
   api.use(libraryRouter(pool));
   api.use(jdRouter(pool));
   api.use(listsRouter(pool));
+  api.use(resultsRouter(pool));
   api.use(revisionsRouter(pool));
   api.use(feedbackRouter(pool, version));
   api.use(() => { throw new ApiError(404, 'Not found', 'NOT_FOUND'); });

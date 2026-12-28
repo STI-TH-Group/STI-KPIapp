@@ -5,6 +5,7 @@ import { ApiError, audit, ok } from '../http.js';
 import { lateChanges, listMissing, lockOf, nextTwo, nowOf, readFigures, readItems, readWeight, readyMonths, yearsOpen } from '../lists.js';
 import { canApproveList, canEditList, can } from '../perm.js';
 import { changed, idOf, notFound } from '../records.js';
+import { readMonths, summaryOf } from '../results.js';
 import { stateOf } from '../revisions.js';
 
 const refuse = (message, code) => { throw new ApiError(400, message, code); };
@@ -34,6 +35,17 @@ export function listsRouter(pool) {
       return { id: u.id, nameEn: u.nameEn, nameTh: u.nameTh, kind: u.kind, approverEn: u.approverEn, approverTh: u.approverTh, canEdit: canEditList(req.user, u.id), canApprove: canApproveList(req.user, u), liveNo: live(year)?.versionNo ?? null, open: open?.status ?? null,
         months: Array.from({ length: 12 }, (_, i) => { const l = month.get(i + 1) ?? []; return { goal: l.filter((x) => x.type === 'GOAL_KPI').length, base: l.filter((x) => x.type === 'BASE_KPI').length, ready: ready.includes(i + 1) }; }), next: next.map((n) => ({ ...n, ready: readyMonths(of(live(n.year))).includes(n.month) })) };
     }) });
+  });
+
+  // One month of the teams someone is in: what is approved, else the draft. Before the first year starts, its January.
+  router.get('/months/mine', async (req, res) => {
+    const now = nowOf(req), years = yearsOpen(now), first = { year: years[0], month: 1 }, asked = { year: Number(req.query.year), month: Number(req.query.month) }, at = !req.query.year ? (years.includes(now.year) ? now : first) : asked;
+    if (!years.includes(at.year) || !Number.isInteger(at.month) || at.month < 1 || at.month > 12) throw notFound();
+    const step = (n) => { const m = at.month - 1 + n, to = { year: at.year + Math.floor(m / 12), month: ((m + 12) % 12) + 1 }; return years.includes(to.year) ? to : null; }, ids = req.user.teams.map((t) => t.id);
+    const [lists] = ids.length ? await pool.query("SELECT v.id, v.version_no AS versionNo, v.status_code AS status, r.unit_id AS unitId FROM kpi_list v JOIN kpi_register r ON r.id = v.register_id WHERE v.status_code <> 'SUPERSEDED' AND r.year_no = ? AND r.unit_id IN (?)", [at.year, ids]) : [[]];
+    const items = Map.groupBy((await readItems(pool, lists.map((l) => l.id))).filter((i) => i.month === at.month), (i) => i.listId);
+    const results = await readMonths(pool, ids, at.year, at.month), pick = (id) => { const mine = lists.filter((l) => l.unitId === id && items.has(l.id)); return mine.find((l) => l.status === 'APPROVED') ?? mine[0]; };
+    ok(res, { ...at, now, before: step(-1), after: step(1), teams: req.user.teams.map((t) => { const l = pick(t.id), m = results.get(t.id); if (m) return { ...t, status: 'APPROVED', versionNo: lists.find((x) => x.unitId === t.id && x.status === 'APPROVED')?.versionNo ?? null, items: m.items.map(({ history, ...i }) => i), results: summaryOf(m) }; return { ...t, status: l?.status ?? null, versionNo: l?.versionNo ?? null, items: l ? items.get(l.id).map(({ listId, ...i }) => i) : [] }; }) });
   });
 
   // One team and year: the version being prepared for those who keep or approve it, else the approved one. ?live=1 always gives the approved one.

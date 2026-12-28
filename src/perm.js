@@ -23,7 +23,9 @@ export const need = (perm) => (req, _res, next) => {
 export const canEditList = (user, unitId) => user.teams.some((t) => t.id === unitId) || user.manages.some((t) => t.id === unitId);
 /** Base KPIs and the JD of one unit: its management. */
 export const canEditBaseKpi = (user, unitId) => user.manages.some((t) => t.id === unitId);
-/** Approving the list of one unit: the group named in its team profile. */
+/** Entering the results of one unit: its management. Members follow them. */
+export const canLogResults = (user, unitId) => user.manages.some((t) => t.id === unitId);
+/** Approving the list and confirming the results of one unit: the group named in its team profile. */
 export const canApproveList = (user, unit) => user.approverGroups.some((g) => g.id === unit.approverGroupId);
 
 /** Teams and approver groups someone is in now. Read on every request, so removing a member works at once. A closed team gives no rights. */

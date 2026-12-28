@@ -6,6 +6,7 @@ const TABLES = {
   kpi_library: 'Goals, strategies, Goal KPIs and Base KPIs. The lasting identity of an entry.', kpi_definition: 'What an entry says, one row for each version.', kpi_group: 'Branches and subjects KPIs are grouped by.', kpi_expected_unit: 'Units expected to work on a KPI. Only for suggestions.',
   jd: 'The job description of a team, one row for each version.', jd_role_item: 'The role of a team in points, R1 to R4.', jd_duty: 'The work points of a team. They are the reason for its Base KPIs.', jd_duty_role: 'Which role items a work point belongs to.', jd_duty_kpi: 'Which KPIs measure a work point.',
   kpi_register: 'A team and a year: the lasting record of its monthly list.', kpi_list: 'Versions of a monthly list. One approved and at most one open version per team and year.', kpi_list_item: 'A KPI on one month of a list, with its target and weight. The weights of a month total 100 before the list can be submitted.',
+  kpi_month: 'The results of a team in one month: open, submitted or closed.', kpi_result: 'Every figure entered for a KPI. The newest counts.', kpi_month_score: 'Level and points of each KPI, kept when the month is closed.',
   approval_log: 'Every submit, take back, return and approval of a version.',
   strategy_action: 'Key actions of a strategy, as text from the approved document.',
   company_statement: 'Vision, mission and core values, word for word from the approved document.',
