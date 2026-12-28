@@ -8,7 +8,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.31, on the STI-C stack.
 
 ### Principles
 - Staff sign in **only through STI Main** with their AD account. KPI has no staff login form, never sees an AD password and never talks to Active Directory.
@@ -116,6 +116,12 @@ KPI endpoints: `GET /sso/start`, `GET /sso/callback`, `POST /api/auth/session`, 
 - [x] ~~AD groups or STI Main per-app permissions?~~ Settled: AD groups (STI Main has no per-app permissions)
 
 ## Log
+
+### 2026-12-28: Who prepares and who approves a monthly list
+- **What:** Members and the management of a team prepare its list. The group in the team profile approves it, never the person who submitted it. Drafts are read by them and by Management.
+- **Why:** Step 0.3 of the design.
+- **Files:** `src/perm.js`, `src/lists.js`
+- **Impact:** The Approvals page now opens for everyone in a team or approver group.
 
 ### 2026-12-28: Who keeps and who approves JDs and Base KPIs
 - **What:** The management of a team keeps its JD and Base KPIs: the group in the team profile, with the department above it, or a member with the Base KPI tick. Only Management approves versions, and never its own submission. Before, the group of the team was to approve Base KPIs.

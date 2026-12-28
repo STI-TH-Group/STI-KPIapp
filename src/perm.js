@@ -11,7 +11,7 @@ export const PERMS = {
   editGoalKpi: (u) => Boolean(u.edit_goal_kpi),
   // Base KPIs and JDs are kept by the management of each team. For which teams: canEditBaseKpi.
   editBaseKpi: (u) => u.manages.length > 0,
-  revisions: (u) => PERMS.approveRevisions(u) || PERMS.editGoalKpi(u) || PERMS.editBaseKpi(u),
+  revisions: (u) => u.approverGroups.length > 0 || u.teams.length > 0 || PERMS.editGoalKpi(u) || PERMS.editBaseKpi(u),
 };
 export const can = (user, perm) => PERMS[perm](user);
 export const permsOf = (user) => Object.fromEntries(Object.keys(PERMS).map((perm) => [perm, can(user, perm)]));
@@ -19,8 +19,8 @@ export const need = (perm) => (req, _res, next) => {
   if (!can(req.user, perm)) throw new ApiError(403, 'You don’t have the right to do this · คุณไม่มีสิทธิ์ทำรายการนี้', 'ROLE');
   next();
 };
-/** Picking KPIs, weights and submitting the list of one unit: its members. */
-export const canEditList = (user, unitId) => user.teams.some((t) => t.id === unitId);
+/** Picking KPIs, weights and submitting the list of one unit: its members and its management. */
+export const canEditList = (user, unitId) => user.teams.some((t) => t.id === unitId) || user.manages.some((t) => t.id === unitId);
 /** Base KPIs and the JD of one unit: its management. */
 export const canEditBaseKpi = (user, unitId) => user.manages.some((t) => t.id === unitId);
 /** Approving the list of one unit: the group named in its team profile. */

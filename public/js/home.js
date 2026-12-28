@@ -5,7 +5,7 @@ const tick = ([yes, en, th]) => `<li class="${yes ? '' : 'no'}"><i class="bi ${y
 const nameOf = (t) => `${esc(t.nameEn)}${t.nameTh === t.nameEn ? '' : ` <small>${esc(t.nameTh)}</small>`}`;
 
 export async function homePage(main, me) {
-  const [{ units }, open] = await Promise.all([api('/teams'), me.perms.approveRevisions ? api('/revisions') : []]), waiting = open.filter((r) => r.canDecide).length, mine = new Set(me.approverGroups.map((g) => g.id));
+  const [{ units }, open] = await Promise.all([api('/teams'), me.approverGroups.length ? api('/revisions') : []]), waiting = open.filter((r) => r.canDecide).length, mine = new Set(me.approverGroups.map((g) => g.id));
   const approves = units.filter((u) => u.hasRegister && !u.isClosed && mine.has(u.approverGroupId));
   const company = [
     [true, 'Read approved KPIs of every team', 'อ่าน KPI ที่อนุมัติแล้วของทุกทีม'],
@@ -21,5 +21,5 @@ export async function homePage(main, me) {
     ${me.teams.map((t) => `<section class="card"><h2>${nameOf(t)}</h2><ul class="ticks">${[
     [true, 'Pick KPIs, set weights and submit the list', 'เลือก KPI กำหนดน้ำหนัก และส่งรายการ'], [me.manages.some((m) => m.id === t.id), 'Keep its JD and Base KPIs', 'ดูแล JD และ KPI พื้นฐานของทีม']].map(tick).join('')}</ul></section>`).join('')}</div>
     ${me.teams.length || me.approverGroups.length ? '' : '<p class="notice"><i class="bi bi-info-circle"></i><span>You are not in a team yet. If you should keep a team’s KPIs, ask your administrator. <span class="th">คุณยังไม่ได้อยู่ในทีมใด หากต้องดูแล KPI ของทีม กรุณาติดต่อผู้ดูแลระบบ</span></span></p>'}
-    <p class="sub">The team lists open in the next step. <span class="th">รายการของทีมจะเปิดใช้ในขั้นถัดไป</span></p>`;
+    <p><a href="#lists">Open the monthly KPIs · เปิด KPI รายเดือน</a></p>`;
 }

@@ -16,5 +16,10 @@
   { "code": "S-K1", "type": "GOAL_KPI", "strategy": "S1", "group": "S1-MAT", "nameEn": "Sample goal measure", "nameTh": "ตัววัดตามเป้าหมาย", "definitionEn": "What it means.", "formulaEn": "A ÷ B × 100", "unit": "%", "direction": "LOWER", "frequency": "MONTHLY", "goalFigure": "COMPANY", "dataSourceEn": "Test records", "expected": ["PD"] },
   { "code": "B-K1", "type": "BASE_KPI", "owner": "NP-TAPC", "parent": "S-K1", "group": "S1-MAT", "nameEn": "Sample base measure", "nameTh": "ตัววัดพื้นฐาน", "unit": "%", "expected": ["NP-TAPC"] },
   { "code": "B-K2", "type": "BASE_KPI", "owner": "HR", "group": "B-SAFE", "nameEn": "Sample without a strategy", "nameTh": "ตัววัดที่ไม่เชื่อมกลยุทธ์", "expected": ["HR"] }
+ ],
+ "lists": [
+  { "unit": "NP-TAPC", "year": 2027, "months": [1, 2, 3], "kpis": [
+   { "code": "B-K1", "targetType": "REPORT", "report": "Sample report", "weight": 60, "owner": "Sample supervisor" },
+   { "code": "S-K1", "targetType": "NUMBER", "target": 2.5, "note": "Sample note" } ] }
  ]
 }

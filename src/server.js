@@ -9,7 +9,7 @@ import { toHttps } from './http.js';
 const config = appConfig(process.env);
 const pool = createPool(dbConfig(process.env));
 const app = createApp({ pool, config }), servers = [];
-const listen = (server, port, name) => { servers.push(server.listen(port, () => console.log(`STI K ${version} ${name} on port ${port}`))); };
+const listen = (server, port, name) => { servers.push(server.listen({ port, host: config.host }, () => console.log(`STI K ${version} ${name} on port ${port}`))); };
 if (config.tlsCert) listen(https.createServer({ cert: readFileSync(config.tlsCert), key: readFileSync(config.tlsKey), minVersion: 'TLSv1.2' }, app), config.tlsPort, 'https');
 listen(http.createServer(config.tlsCert ? toHttps(app) : app), config.port, 'http');
 

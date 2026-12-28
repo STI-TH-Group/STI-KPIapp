@@ -5,15 +5,16 @@ import { readFile } from 'node:fs/promises';
 import { dbConfig } from '../src/config.js';
 import { createPool, tx } from '../src/db.js';
 import { readJd, writeParts } from '../src/jd.js';
+import { readFigures } from '../src/lists.js';
 import { CODE, DIRECTIONS, FIGURES, FREQUENCIES, TYPES, checkLinks, missingOf, readLinks, strategyOf } from '../src/library.js';
 
 const file = process.argv.slice(2).find((a) => !a.startsWith('--')), check = process.argv.includes('--check');
 if (!file) { console.error('Usage: npm run import:library -- <file.json> [--check]'); process.exit(1); }
 const data = JSON.parse(await readFile(file, 'utf8')), pool = createPool(dbConfig(process.env));
-const done = { added: 0, updated: 0, jds: 0, kept: [] }, STOP = new Error('check only');
+const done = { added: 0, updated: 0, jds: 0, lists: 0, kept: [] }, STOP = new Error('check only');
 try {
   await tx(pool, async (db) => {
-    Object.assign(done, { added: 0, updated: 0, jds: 0, kept: [] });
+    Object.assign(done, { added: 0, updated: 0, jds: 0, lists: 0, kept: [] });
     const wrong = [], codes = new Set();
     for (const e of data.entries) { if (!CODE.test(e.code) || codes.has(e.code)) wrong.push(`${e.code}: code not valid or used twice`); codes.add(e.code); if (!TYPES.includes(e.type)) wrong.push(`${e.code}: type`); for (const [k, list] of [['direction', DIRECTIONS], ['frequency', FREQUENCIES], ['goalFigure', FIGURES]]) if (e[k] && !list.includes(e[k])) wrong.push(`${e.code}: ${k}`); }
     const units = new Map((await db.query('SELECT id, code FROM org_unit'))[0].map((u) => [u.code, u.id]));
@@ -52,6 +53,17 @@ try {
       const id = old?.id ?? (await db.query('INSERT INTO jd SET ?', [{ unit_id: unit }]))[0].insertId;
       await db.query('UPDATE jd SET ? WHERE id = ?', [{ ...next.head, source_doc: j.source ?? null }, id]); await writeParts(db, id, next); done.jds += 1;
     }
+    // Starting monthly lists, with the same rule.
+    const newest = new Map((await db.query("SELECT library_id AS id, MAX(CASE WHEN status_code = 'APPROVED' THEN id END) AS definitionId FROM kpi_definition GROUP BY library_id"))[0].map((r) => [r.id, r.definitionId])), kinds = new Map(data.entries.map((e) => [e.code, e]));
+    for (const l of data.lists ?? []) {
+      const unit = units.get(l.unit), from = `List ${l.unit} ${l.year}`; if (!unit) throw new Error(`${from}: unknown unit`);
+      await db.query('INSERT INTO kpi_register (unit_id, year_no) VALUES (?,?) ON DUPLICATE KEY UPDATE id = id', [unit, l.year]); const [[register]] = await db.query('SELECT id FROM kpi_register WHERE unit_id = ? AND year_no = ? FOR UPDATE', [unit, l.year]);
+      const [[old]] = await db.query('SELECT id, status_code, updated_by FROM kpi_list WHERE register_id = ? ORDER BY id DESC LIMIT 1', [register.id]); if (old && (old.status_code !== 'DRAFT' || old.updated_by)) { done.kept.push(from); continue; }
+      const id = old?.id ?? (await db.query('INSERT INTO kpi_list (register_id) VALUES (?)', [register.id]))[0].insertId, rows = [];
+      for (const k of l.kpis) { const kpi = idOf(k.code, from); if (!['GOAL_KPI', 'BASE_KPI'].includes(kinds.get(k.code)?.type)) throw new Error(`${from}: ${k.code} isn't a KPI`); let f; try { f = readFigures(k, kinds.get(k.code).direction); } catch (error) { throw new Error(`${from}, ${k.code}: ${error.message}`); }
+        for (const m of k.months ?? l.months) rows.push([id, m, kpi, newest.get(kpi) ?? null, f.target_type, f.target_value, f.target_max, f.report_text, f.weight, f.owner_title, f.baseline, f.note]); }
+      await db.query('DELETE FROM kpi_list_item WHERE list_id = ?', [id]); if (rows.length) await db.query('INSERT INTO kpi_list_item (list_id, month_no, library_id, definition_id, target_type, target_value, target_max, report_text, weight, owner_title, baseline, note) VALUES ?', [rows]); done.lists += 1;
+    }
     // Key actions: text under their strategy, replaced as a whole.
     if (data.actions) {
       await db.query('DELETE FROM strategy_action');
@@ -71,4 +83,4 @@ try {
     await db.query('INSERT INTO audit_log (action, entity, detail) VALUES (?,?,?)', ['IMPORT', 'library', JSON.stringify({ added: done.added, updated: done.updated, kept: done.kept.length, statements: data.statements?.length ?? 0 })]);
   });
 } catch (error) { if (error !== STOP) { console.error(error.message); process.exitCode = 1; } } finally { await pool.end(); }
-if (!process.exitCode) console.log(`${check ? 'Check only, nothing written. Would be ' : ''}${done.added} added, ${done.updated} updated, ${done.jds} JDs written, ${done.kept.length} left alone${done.kept.length ? `: ${done.kept.join(', ')}` : ''}`);
+if (!process.exitCode) console.log(`${check ? 'Check only, nothing written. Would be ' : ''}${done.added} added, ${done.updated} updated, ${done.jds} JDs written, ${done.lists} monthly lists written, ${done.kept.length} left alone${done.kept.length ? `: ${done.kept.join(', ')}` : ''}`);

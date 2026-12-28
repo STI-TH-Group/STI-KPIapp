@@ -3,7 +3,7 @@
 KPI application for STI Precision Co., Ltd. Same stack as the sales CRM (STI-C): Node.js, Express, MySQL 8.4, plain
 HTML/CSS/JavaScript, no build step.
 
-Status: **step 0.1** (users, team profiles, approver groups, members). Design: `Doc/STI_KPI_App_TDD.html` (EN-TH).
+Status: **step 0.3** (teams, KPI library, team JDs, approval, monthly lists). Design: `Doc/STI_KPI_App_TDD.html` (EN-TH).
 
 ## Run it on your computer
 
@@ -27,4 +27,9 @@ npm run docs:dictionary # rewrites Doc/data-dictionary.md after a change in db/
 
 The two test databases are cleared on every run. Database scripts already applied are never edited; add a new number.
 
-Server addresses, logins and installation steps are kept outside this repository.
+## Install it on a server
+
+**[deploy/README.md](deploy/README.md)** (EN-TH): one Rocky Linux machine with Docker, the app and the database in containers,
+or an existing MySQL 8.4 server. One script installs and upgrades; backup and restore are included.
+
+Server addresses, logins, certificates and real KPI data are never committed.

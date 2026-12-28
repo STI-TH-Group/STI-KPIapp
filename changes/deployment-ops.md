@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.31, on the STI-C stack.
 
 ### Identity
 - **STI KPI** (product mark STI K), code name `STI.Kpi.*`. A **Tier 1 (Core)** standalone intranet app at `http://sti-apps:8080/kpi`.
@@ -75,6 +75,18 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 - [ ] **(On hold, blocks database work)** Infra: decide where `sti_kpi` lives. It is on the ERP server with production ERP `pps2`; design says MySQL 8. Either move it to a MySQL 8 server or record an agreed exception (nightly backup, load isolation, upgrade plan)
 
 ## Log
+
+### 2026-12-28: Installation package for a server
+- **What:** `deploy/`: guide (EN-TH), `install.sh` (install and upgrade, backup first, switch-back if not healthy), `backup.sh`, `restore.sh`, `database.sql`. Compose files for a database container and for HTTPS. The database and logins on a server are named `sti_k`, because another program uses `sti_kpi`. `migrate` refuses a database with tables of another program. Version 0.3.0.
+- **Why:** Whoever clones the repository can install it at STI.
+- **Files:** `deploy/`, `compose.yaml`, `compose.db.yaml`, `compose.https.yaml`, `src/migrate.js`, `.gitignore`, `README.md`
+- **Impact:** Installation steps are now in Git; addresses, passwords and data still are not.
+
+### 2026-12-28: HOST setting
+- **What:** `HOST=127.0.0.1` limits the app to the computer it runs on. Leave it empty in a container.
+- **Why:** Decision of 28 December.
+- **Files:** `src/config.js`, `src/server.js`, `.env.example`
+- **Impact:** Before, a development computer also answered on its local network.
 
 ### 2026-12-28: Docker image and local database
 - **What:** Dockerfile and compose file as STI-C; `npm run db:local` starts MySQL 8.4 on the developer's computer only.

@@ -47,6 +47,7 @@ async function session(name, { width = 1366, height = 800, theme = 'dark', refus
       return [...document.querySelectorAll('main > .head, main > .card, main > .tabs, main > .stages, main > .tab, #list > .board, #view > .cal, #view > .cal-days > .card, .tab > .card, .tab > .columns, .tab > .tiles, #list > .table')].map((x) => x.getBoundingClientRect()).filter((b) => b.width && (Math.abs(b.left - bar.left) > 1 || Math.abs(b.right - bar.right) > 1)).map((b) => `${Math.round(b.left - bar.left)}/${Math.round(bar.right - b.right)}px`);
     });
     if (off.length) bad(`content not in line with the top bar: ${off[0]}`);
+    const wide = await page.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? d.scrollWidth - d.clientWidth : 0; }); if (wide > 1) bad(`dialog ${wide}px too wide`);
     if (r.over > 0) bad(`${r.over}px too wide`); if (/undefined|NaN|\[object/.test(r.text)) bad('broken text'); if (r.images) bad('missing picture');
     if (out) await page.screenshot({ path: `${out}/${name}-${label}.png` });
   };
@@ -63,7 +64,7 @@ const everyPage = (user, count) => async ({ page, look, signIn }) => {
 };
 await Promise.all([
   session('admin', {}, async (s) => {
-    await everyPage('boss', 10)(s); await s.page.click('.menu a[href="#users"]'); await s.page.waitForSelector('main h1:has-text("Users")'); await s.page.waitForSelector('tr:has-text("newbie"):has-text("New password due")'); if (await s.page.$('tr:has-text("guest"):has-text("New password due")')) throw new Error('an invited person needs no password'); await s.look('users-status');
+    await everyPage('boss', 11)(s); await s.page.click('.menu a[href="#users"]'); await s.page.waitForSelector('main h1:has-text("Users")'); await s.page.waitForSelector('tr:has-text("newbie"):has-text("New password due")'); if (await s.page.$('tr:has-text("guest"):has-text("New password due")')) throw new Error('an invited person needs no password'); await s.look('users-status');
     const { page, look, signIn } = s;
     await page.click('#add'); await page.fill('dialog [name=username]', 'malee'); await page.fill('dialog [name=fullName]', 'มาลี ทดสอบ'); await look('add-user');
     await page.click('dialog [type=submit]'); const password = await page.innerText('.secret'); await page.click('dialog [data-close]');
@@ -77,15 +78,15 @@ await Promise.all([
     await page.fill('[name=current]', password); await page.fill('[name=next]', PASSWORD); await page.fill('[name=again]', PASSWORD); await page.click('[type=submit]');
     await page.waitForSelector('main h1');
   }),
-  session('sales', { theme: 'light' }, everyPage('somchai', 8)),
+  session('sales', { theme: 'light' }, everyPage('somchai', 9)),
   session('light', { theme: 'light' }, async (s) => {
-    await everyPage('boss', 10)(s); await s.page.click('#account'); await s.look('account'); await s.page.keyboard.press('Escape');
+    await everyPage('boss', 11)(s); await s.page.click('#account'); await s.look('account'); await s.page.keyboard.press('Escape');
     await s.page.click('#theme'); await s.page.reload(); await s.page.waitForSelector('main h1');
     if (await s.page.evaluate(() => document.documentElement.dataset.theme) !== 'dark') throw new Error('the chosen theme should be kept');
   }),
-  session('light-phone', { width: 390, height: 844, theme: 'light' }, everyPage('somchai', 8)),
-  session('phone', { width: 390, height: 844 }, async (s) => { await everyPage('boss', 10)(s); await s.page.click('#account'); await s.look('account'); await s.page.mouse.click(4, 600); if (await s.page.isVisible('#logout')) throw new Error('a click elsewhere should close the menu'); await s.page.click('#toggle'); await s.look('menu'); await s.page.mouse.click(380, 600);
-    for (const id of ['approvals', 'jd', 'strategy', 'library', 'home']) { await s.page.click(`.bottombar a[href="#${id}"]`); await s.page.waitForSelector(`.bottombar a.on[href="#${id}"]`); }
+  session('light-phone', { width: 390, height: 844, theme: 'light' }, everyPage('somchai', 9)),
+  session('phone', { width: 390, height: 844 }, async (s) => { await everyPage('boss', 11)(s); await s.page.click('#account'); await s.look('account'); await s.page.mouse.click(4, 600); if (await s.page.isVisible('#logout')) throw new Error('a click elsewhere should close the menu'); await s.page.click('#toggle'); await s.look('menu'); await s.page.mouse.click(380, 600);
+    for (const id of ['approvals', 'jd', 'lists', 'library', 'home']) { await s.page.click(`.bottombar a[href="#${id}"]`); await s.page.waitForSelector(`.bottombar a.on[href="#${id}"]`); }
     if (await s.page.$$eval('.bottombar a', (all) => all.some((a) => a.scrollWidth > a.clientWidth))) throw new Error('a name in the bottom bar is cut off');
     await s.page.goto(`${base}/#teams`); await s.page.waitForSelector('.unit'); await s.page.evaluate(() => scrollTo(0, document.body.scrollHeight)); if (await s.page.evaluate(() => document.querySelector('.note-below').getBoundingClientRect().bottom > document.querySelector('.bottombar').getBoundingClientRect().top)) throw new Error('the bottom bar covers the end of the page'); await s.look('page-end');
   }),
@@ -135,6 +136,13 @@ await Promise.all([
   }),
   session('jd-phone', { width: 390, height: 844 }, async ({ page, look, signIn }) => {
     await signIn('boss'); await page.waitForSelector('main h1'); await page.goto(`${base}/#jd`); await page.waitForSelector('.jd-team'); await look('teams'); await page.click('.jd-team:has-text("TAP-C")'); await page.waitForSelector('.jd-item'); if (await page.$('#add, #head, [data-duty]')) throw new Error('a reader can’t change a JD'); await look('team');
+  }),
+  // A month planned by a team: figures, a new KPI, copy, and the same on a phone.
+  session('lists', { theme: 'light' }, async ({ page, look, signIn }) => {
+    await signIn('somchai'); await page.waitForSelector('main h1'); await page.goto(`${base}/#lists`); await page.waitForSelector('.strip'); await look('all'); await page.click('tr:has-text("TAP-C") a'); await page.waitForSelector('.months'); await look('team');
+    await page.click('[data-kpi]:has-text("S-K1")'); await look('kpi'); await page.fill('dialog [name=weight]', '40'); await page.fill('dialog [name=owner]', 'Supervisor'); await page.click('dialog [type=submit]'); await page.waitForSelector('td:has-text("Supervisor")'); await page.waitForSelector('.balance.ok:has-text("100 / 100")');
+    await page.click('.months [data-month="4"]'); await page.waitForSelector('main h2:has-text("Apr")'); await page.click('#copy'); await look('copy'); await page.click('dialog [type=submit]'); await page.waitForSelector('.month tbody tr:nth-child(2)'); await page.click('#add'); await page.fill('dialog [name=q]', 'B-K2'); await page.waitForSelector('dialog details[open] [data-pick]'); await look('add'); await page.click('[data-pick]'); await page.selectOption('dialog [name=targetType]', 'REPORT'); await page.fill('dialog [name=report]', 'Baseline'); await page.fill('dialog [name=weight]', '20'); await page.click('dialog [type=submit]'); await page.waitForSelector('.month tbody tr:nth-child(3)'); await look('april'); await page.waitForSelector('.balance.over:has-text("20 too much")'); if (await page.isEnabled('[data-step=submit]')) throw new Error('over 100 can’t be submitted'); await look('over'); await page.click('#weights'); await page.fill('dialog [type=range] >> nth=0', '90'); if (await page.inputValue('dialog [name=w] >> nth=0') !== '90') throw new Error('the slider sets the number'); await page.waitForSelector('dialog .balance.over'); await look('weights-over'); await page.click('#even'); await page.waitForSelector('dialog .balance.ok'); await look('weights'); await page.click('dialog [type=submit]'); await page.waitForSelector('.month .balance.ok');
+    await page.setViewportSize({ width: 390, height: 844 }); await look('phone'); await page.click('#weights'); await look('phone-weights'); await page.click('dialog [data-close]'); await page.click('[data-kpi]'); await look('phone-kpi'); await page.click('dialog [data-close]'); await page.goto(`${base}/#lists`); await page.waitForSelector('.strip'); await look('phone-all');
   }),
   // From draft to approved, then a revision that is approved on a phone.
   session('approval', { theme: 'light' }, async ({ page, look, signIn }) => {

@@ -32,5 +32,6 @@ Thumbs.db
 .idea/
 .local/
 
-# Deployment lives outside this repo (see README)
-/deploy/
+# Settings of a server, if someone copies them here
+/deploy/*.env
+/tls/

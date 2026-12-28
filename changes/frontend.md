@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.31, on the STI-C stack.
 
 ### Stack and role
 - **React 19 + Vite + TypeScript + Tailwind 4**. `npm run dev` on port **5330**, proxying `/api` to 5230.
@@ -66,6 +66,18 @@ The prototype is vanilla JS in one file. It is the reference for screens and wor
 - [ ] Assignment picker: no staff search is available to KPI yet, so admins may have to type usernames (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-28: Weights with sliders
+- **What:** Weights: a slider and a number per KPI, all KPIs of a month in one dialog, Share equally, and a running total of 100: amber below, red above. Submit is off until every planned month totals 100.
+- **Why:** Decision of 28 December.
+- **Files:** `public/js/lists.js`, `public/js/approvals.js`, `public/css/app.css`, `scripts/ui-check.js`
+- **Impact:** Submit is now shown but off while something is missing, also for KPIs and JDs.
+
+### 2026-12-28: Monthly KPIs
+- **What:** Monthly KPIs: the plan of every team, and per team the months, targets, weights, the year at a glance, what changes, add from the library and copy from the month before. Submit and approve on the same page or in Approvals. The screen check now also measures dialogs.
+- **Why:** Step 0.3 of the design.
+- **Files:** `public/js/lists.js`, `public/js/approvals.js`, `public/js/main.js`, `public/js/home.js`, `public/css/app.css`, `scripts/ui-check.js`
+- **Impact:** Strategy map left the phone's bottom bar; it is in the menu.
 
 ### 2026-12-28: Approvals page and versions
 - **What:** Approvals: waiting, submitted and drafts, by team, several at once. KPI and JD pages: Revise, Submit, Take back, Return, Approve, Discard, what changes, and approved versions. Approvals takes the place of Teams in the phone's bottom bar.

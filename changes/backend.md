@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.31, on the STI-C stack.
 
 ### Stack and role
 - ASP.NET Core on **.NET 10**, built from `templates/tier1-core-dotnet`. Hosted on IIS (App Pool `STI.Kpi`, port **5230**, `PathBase = /kpi`).
@@ -99,6 +99,18 @@ This class holds the rules. `scoring.ts` mirrors them only for instant feedback 
 - [ ] Map AD roles by group DN or SID in `KpiPolicies.cs` (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-28: Weights total 100, started months are fixed
+- **What:** A list is refused unless each planned month totals exactly 100. `PUT /api/lists/:unit/:year/weights` sets all weights of a month. Once a month has started its approved list can’t change, and a version that would change it can’t be approved any more.
+- **Why:** Decision of 28 December.
+- **Files:** `src/lists.js`, `src/routes/lists.js`, `src/revisions.js`, `test/app.test.js`
+- **Impact:** Before, a KPI could still be added in the running month.
+
+### 2026-12-28: Monthly lists
+- **What:** `/api/lists` (all teams), `/api/lists/:unit/:year`, choices, put a KPI on months, take off, copy, restore. Submitting and approving use `/api/revisions` with kind `list`. Import loads starting lists as drafts.
+- **Why:** Step 0.3 of the design.
+- **Files:** `src/lists.js`, `src/routes/lists.js`, `src/revisions.js`, `src/routes/revisions.js`, `scripts/import-library.js`, `test/app.test.js`
+- **Impact:** Limits per KPI, comments on single KPIs, and the All KPIs page are not built yet.
 
 ### 2026-12-28: Versions and approval of library entries and JDs
 - **What:** `/api/revisions` (what is open), `/api/revisions/:action` with revise, submit, take-back, return, approve, discard, for one or several, all or nothing. Lists, map and JD show the version in force; `?revision=1` gives the one being prepared.

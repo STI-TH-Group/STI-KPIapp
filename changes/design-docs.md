@@ -6,7 +6,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md).
 
 ## Design baseline
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.31, on the STI-C stack.
 
 ### Documents
 | Document | Version | Status |
@@ -44,6 +44,18 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md).
 - [ ] Sign-off on the six decisions requested in TDD section 7 (listed in the area files)
 
 ## Log
+
+### 2026-12-28: TDD v0.30, weights total 100
+- **What:** Weights of a month total 100, and an approved month stays as it is once it has started.
+- **Why:** Decision of 28 December.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`
+- **Impact:** Replaces relative weights.
+
+### 2026-12-28: TDD v0.29, monthly lists as built
+- **What:** Sections 4, 8, 9 and 10 follow what is built.
+- **Why:** Step 0.3 of the design.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`
+- **Impact:** None
 
 ### 2026-12-28: TDD v0.28, who keeps and who approves
 - **What:** Sections 4, 6, 9 to 12 follow the rule: the management of a team keeps JD and Base KPIs, Management approves each version.

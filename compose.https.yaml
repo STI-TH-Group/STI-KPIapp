@@ -1,0 +1,6 @@
+# Only when the app serves HTTPS itself (install.sh --https). Certificate and key: tls/cert.pem and tls/key.pem.
+services:
+  app:
+    environment: { TLS_CERT: /tls/cert.pem, TLS_KEY: /tls/key.pem }
+    ports: ["${STIK_HTTPS_PORT:-443}:3443"]
+    volumes: ["./tls:/tls:ro,z"]

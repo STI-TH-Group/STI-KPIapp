@@ -16,7 +16,7 @@ export function dbConfig(env, { user, password, database } = {}) {
 
 export function appConfig(env) {
   return {
-    port: Number(env.PORT || 3000),
+    port: Number(env.PORT || 3000), host: env.HOST || undefined, // HOST=127.0.0.1: this computer only. Empty: every network, as a container needs
     // With a certificate the app serves HTTPS itself. Behind an HTTPS proxy, set COOKIE_SECURE=true instead.
     tlsCert: env.TLS_CERT || '', tlsKey: env.TLS_KEY || '', tlsPort: Number(env.TLS_PORT || 3443),
     cookieSecure: env.COOKIE_SECURE === 'true' || Boolean(env.TLS_CERT),

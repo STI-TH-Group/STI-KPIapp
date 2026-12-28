@@ -11,13 +11,14 @@ import { toHttps } from '../src/http.js';
 import { dictionary } from '../src/dictionary.js';
 import { createPool, tx } from '../src/db.js';
 import { migrate, reset } from '../src/migrate.js';
+import { listMissing } from '../src/lists.js';
 import { canApproveList, canEditBaseKpi, canEditList } from '../src/perm.js';
 import { hashPassword, passwordProblem, verifyPassword } from '../src/password.js';
 
 const env = process.env;
 const database = dbConfig(env, { user: env.TEST_DB_USER, password: env.TEST_DB_PASSWORD, database: env.TEST_DB_NAME });
 const PASSWORD = 'correct horse 42';
-let pool, server, base;
+let pool, server, base, clock = '2026-12-28';
 // Stands in for Cloudflare Access: signs invitations the way it does.
 const TEAM = 'test.cloudflareaccess.com', AUD = 'aud-1', keys = generateKeyPairSync('rsa', { modulusLength: 2048 }), strangers = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const access = { team: TEAM, aud: AUD, load: async () => [{ ...keys.publicKey.export({ format: 'jwk' }), kid: 'k1' }] };
@@ -43,7 +44,7 @@ before(async () => {
   assert.equal(await migrate(database, () => {}), 0, 'running again changes nothing');
   pool = createPool(database);
   const quiet = { error() {} };
-  server = createApp({ pool, config: { ...appConfig({ ENVIRONMENT_NAME: 'Test' }), access }, log: quiet }).listen(0);
+  server = createApp({ pool, config: { ...appConfig({ ENVIRONMENT_NAME: 'Test' }), access, today: () => clock }, log: quiet }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
   await Promise.all([addUser('boss', { is_admin: 1 }), addUser('somchai')]);
@@ -178,7 +179,7 @@ test('rights: profile ticks, team and approver group each give only their own ri
   await put(`/api/teams/${team.id}/members`, { add: [id] }, cookie); await is({ editBaseKpi: true });
   await put(`/api/approvers/${group.id}/members`, { add: [id] }, cookie); await is({ editBaseKpi: true }, 'the management of a department approves no version');
   const user = await me(kanya), all = await tree(cookie), idsOf = (codes) => codes.map((c) => all.find((u) => u.code === c).id).sort(); assert.equal(user.manages.length, 12, 'all sections of Production and the department itself'); assert.ok(idsOf(['PD', 'INJ-MAT', 'NP-TAPC']).every((x) => user.manages.some((t) => t.id === x)));
-  assert.ok(canEditBaseKpi(user, team.id)); assert.ok(!canEditList(user, team.id + 1)); assert.ok(canApproveList(user, team)); assert.ok(!canApproveList(user, await unitOf(cookie, 'PD')), 'the department itself goes to Management');
+  assert.ok(canEditBaseKpi(user, team.id)); assert.ok(canEditList(user, team.id), 'management may prepare the lists of its teams'); assert.ok(!canEditList(user, (await unitOf(cookie, 'HR')).id)); assert.ok(canApproveList(user, team)); assert.ok(!canApproveList(user, await unitOf(cookie, 'PD')), 'the department itself goes to Management');
   await put(`/api/approvers/${management.id}/members`, { add: [id] }, cookie); await is({ editBaseKpi: true, approveRevisions: true });
   await put(`/api/users/${id}`, { fullName: 'Kanya', goalKpi: true }, cookie); await is({ approveRevisions: true, editGoalKpi: true, editBaseKpi: true }, 'the group is enough, without the tick');
   const row = (await call('/api/users', { cookie })).data.find((u) => u.id === id); assert.equal(row.teams[0].nameEn, team.nameEn); assert.deepEqual(row.approverGroups.map((g) => g.nameEn), ['Management', 'Production management']);
@@ -306,7 +307,7 @@ const entryOf = async (cookie, code) => (await call(`/api/library?q=${code}`, { 
 test('library import: check writes nothing, everything is a draft, and it can be repeated', async () => {
   const cookie = await boss(), sample = 'test/library-sample.json', count = async () => (await pool.query('SELECT COUNT(*) AS n FROM kpi_library'))[0][0].n;
   assert.match(await importLibrary(sample, '--check'), /nothing written/); assert.equal(await count(), 0);
-  assert.match(await importLibrary(sample), /6 added, 0 updated, 1 JDs written/); assert.match(await importLibrary(sample), /0 added, 6 updated, 1 JDs written, 0 left alone/); assert.equal(await count(), 6);
+  assert.match(await importLibrary(sample), /6 added, 0 updated, 1 JDs written/); assert.match(await importLibrary(sample), /0 added, 6 updated, 1 JDs written, 1 monthly lists written, 0 left alone/); assert.equal(await count(), 6);
   const [states] = await pool.query('SELECT DISTINCT status_code AS s, version_no AS v FROM kpi_definition'); assert.deepEqual(states.map((r) => ({ ...r })), [{ s: 'DRAFT', v: null }], 'nothing is approved because it was imported');
   const base = await entryOf(cookie, 'B-K1'); assert.equal(base.strategy.code, 'S1', 'the strategy follows from the parent'); assert.equal((await entryOf(cookie, 'B-K2')).strategy, null);
   const codes = async (query) => (await call(`/api/library?${query}`, { cookie })).data.rows.map((e) => e.code).sort(), units = await tree(cookie), id = (code) => units.find((u) => u.code === code).id;
@@ -353,7 +354,7 @@ test('library: links follow Goal, strategy and KPI, without loops', async () => 
   const child = (await add('GOAL_KPI', 'X-1', { parentId: kpi, strategyId: goal })).data.id, get = async (x) => (await call(`/api/library/${x}`, { cookie })).data; assert.deepEqual((await get(child)).trail.map((t) => t.code), ['GOAL-1']);
   assert.equal((await put(`/api/library/${kpi}`, { ...(await get(kpi)), parentId: child }, cookie)).code, 'parentId', 'no loop'); assert.equal((await put(`/api/library/${kpi}`, { ...(await get(kpi)), parentId: kpi }, cookie)).code, 'parentId', 'not under itself');
   const s2 = (await add('STRATEGY', 'S2', { parentId: goal })).data.id; assert.equal((await put(`/api/library/${s1}`, { ...(await get(s1)), parentId: s2 }, cookie)).code, 'parentId', 'a strategy can’t move under another');
-  await put(`/api/library/${kpi}`, { ...(await get(kpi)), nameEn: 'Changed by a person' }, cookie); assert.match(await importLibrary('test/library-sample.json'), /5 updated, 0 JDs written, 2 left alone: S-K1, JD NP-TAPC/); assert.equal((await get(kpi)).nameEn, 'Changed by a person');
+  await put(`/api/library/${kpi}`, { ...(await get(kpi)), nameEn: 'Changed by a person' }, cookie); assert.match(await importLibrary('test/library-sample.json'), /5 updated, 0 JDs written, 1 monthly lists written, 2 left alone: S-K1, JD NP-TAPC/); assert.equal((await get(kpi)).nameEn, 'Changed by a person');
 });
 test('versions: the team revises, Management approves, and the approved one stays live until then', async () => {
   const cookie = await boss(), unit = await unitOf(cookie, 'NP-TAPC'), group = await groupOf(cookie, 'Production management'), management = await groupOf(cookie, 'Management'), [keeper, md, both] = await Promise.all(['v-keeper', 'v-md', 'v-both'].map((n) => addUser(n)));
@@ -388,6 +389,47 @@ test('versions: the team revises, Management approves, and the approved one stay
   for (const bad of [[], 'x', [{ kind: 'user', id: 1 }], [{ kind: 'jd', id: '1' }]]) assert.equal((await step('approve', bad, m)).code, 'items'); assert.equal((await step('constructor', await ref(), m)).status, 404); assert.equal((await step('approve', await ref(), other)).code, 'ROLE');
   const [logged] = await pool.query("SELECT action_code AS a FROM approval_log WHERE kind_code = 'JD' ORDER BY id"); assert.deepEqual(logged.map((r) => r.a), ['SUBMIT', 'APPROVE', 'SUBMIT', 'APPROVE']);
   await put(`/api/approvers/${group.id}/members`, { remove: [keeper, both] }, cookie); await put(`/api/approvers/${management.id}/members`, { remove: [md, both] }, cookie);
+});
+test('monthly lists: plan, submit, approve, and later KPI versions change nothing', async () => {
+  const cookie = await boss(), unit = await unitOf(cookie, 'HR'), management = await groupOf(cookie, 'Management'), [a, b, c, d] = await Promise.all(['l-member', 'l-md', 'l-md2', 'l-other'].map((n) => addUser(n)));
+  await put(`/api/teams/${unit.id}/members`, { add: [a, b] }, cookie); await put(`/api/approvers/${management.id}/members`, { add: [b, c] }, cookie);
+  const [m, md, md2, other] = await Promise.all(['l-member', 'l-md', 'l-md2', 'l-other'].map(async (n) => (await signIn(n)).cookie)), path = `/api/lists/${unit.id}/2027`, get = async (k = m, q = '') => (await call(path + q, { cookie: k })).data;
+  const step = async (action, k, comment) => { const l = await get(m); return post(`/api/revisions/${action}`, { items: [{ kind: 'list', id: l.registerId, version: l.version }], comment }, k); }, version = async () => (await get()).version;
+  const [group] = (await pool.query('SELECT id FROM kpi_group LIMIT 1'))[0], [[s1]] = await pool.query("SELECT id FROM kpi_library WHERE code = 'S1'"), kpi = async (code, type, status = 'APPROVED') => { const [r] = await pool.query('INSERT INTO kpi_library SET ?', [{ code, type_code: type, owner_unit_id: type === 'BASE_KPI' ? unit.id : null }]); await pool.query('INSERT INTO kpi_definition SET ?', [{ library_id: r.insertId, name_en: code, name_th: code, unit: '%', direction_code: 'HIGHER', formula_en: 'a/b', status_code: status, version_no: status === 'APPROVED' ? 1 : null, kpi_group_id: group.id, strategy_library_id: s1.id }]); return r.insertId; };
+  const goal = await kpi('L-G', 'GOAL_KPI'), bases = await kpi('L-B', 'BASE_KPI'), raw = await kpi('L-D', 'BASE_KPI', 'DRAFT'), set = async (id, months, more = {}, k = m) => put(`${path}/kpis/${id}`, { version: await version(), months, targetType: 'NUMBER', target: '90', weight: id === goal ? '60' : '40', owner: 'Head', ...more }, k), off = async (id, months) => post(`${path}/kpis/${id}/take-off`, { version: await version(), months }, m);
+  assert.equal((await call(`/api/lists/${unit.id}/2026`, { cookie: m })).status, 404, 'starts with 2027'); assert.equal((await call(`/api/lists/${unit.id}/2028`, { cookie: m })).status, 404);
+  assert.equal((await post(path, {}, other)).code, 'ROLE'); assert.equal((await post(path, {}, m)).status, 200); assert.equal((await post(path, {}, m)).code, 'STATUS'); assert.equal((await step('submit', m)).code, 'MISSING', 'an empty list');
+  assert.equal((await set(goal, [1], {}, other)).code, 'ROLE'); assert.equal((await set(goal, [])).code, 'months'); assert.equal((await set(goal, [13])).code, 'months'); assert.equal((await set(goal, [1], { target: 'x' })).code, 'target'); assert.equal((await set(goal, [1], { weight: '-1' })).code, 'weight'); assert.equal((await set(s1.id, [1])).status, 404, 'only KPIs');
+  const stale = await version(); assert.equal((await set(goal, [1, 2])).status, 200); assert.equal((await put(`${path}/kpis/${goal}`, { version: stale, months: [1] }, m)).code, 'CHANGED');
+  assert.deepEqual((await get()).missing.map((x) => [x.month, x.what]), [[1, 'base'], [1, 'total'], [2, 'base'], [2, 'total']]); await set(raw, [1, 2], { weight: '', owner: '', targetType: 'REPORT', report: '' });
+  assert.deepEqual((await get()).missing.filter((x) => x.month === 1).map((x) => x.what), ['approval', 'target', 'weight', 'owner']); await off(raw, [1, 2]); assert.equal((await off(raw, [1])).status, 404); await set(bases, [1, 2], { targetType: 'REPORT', report: 'Baseline', target: '5' });
+  const weigh = async (months, list) => put(`${path}/weights`, { version: await version(), months, weights: list.map(([id, weight]) => ({ id, weight })) }, m); assert.equal((await weigh([1], [[goal, '60'], [bases, '39.9']])).status, 200); assert.deepEqual((await get()).missing.map((x) => [x.month, x.what]), [[1, 'total']], 'exactly 100'); assert.equal((await step('submit', m)).code, 'MISSING');
+  assert.equal((await weigh([1], [[goal, '101'], [bases, '1']])).code, 'weight'); assert.equal((await weigh([1], [[goal, '100']])).code, 'months', 'every KPI of the month'); assert.equal((await weigh([1, 2], [[goal, '66.67'], [bases, '33.33']])).status, 200);
+  let l = await get(); assert.deepEqual(l.missing, []); assert.equal(l.items.find((i) => i.type === 'BASE_KPI').target, null, 'a report has no number'); assert.equal((await get(other)).status, null, 'others don’t see a draft'); assert.equal((await get(md)).status, 'DRAFT');
+  // Approval by the group in the team profile, never by the one who submitted.
+  assert.equal((await step('submit', md2)).code, 'ROLE'); assert.equal((await step('submit', md)).status, 200); assert.equal((await set(goal, [3])).code, 'STATUS', 'locked while it waits'); assert.equal((await step('approve', md)).code, 'SELF'); assert.equal((await step('approve', m)).code, 'ROLE');
+  const waits = async (k) => (await call('/api/revisions', { cookie: k })).data.filter((r) => r.kind === 'list' && r.unitId === unit.id).map((r) => r.canDecide); assert.deepEqual([await waits(md2), await waits(md), await waits(m), await waits(other)], [[true], [false], [false], []]);
+  assert.equal((await step('return', md2, 'Weights?')).status, 200); assert.equal((await get()).revision.note.comment, 'Weights?'); await step('submit', m); assert.equal((await step('approve', md2)).status, 200);
+  l = await get(other); assert.deepEqual([l.status, l.versionNo, l.ready, l.items.length], ['APPROVED', 1, [1, 2], 4]); const row = (await call('/api/lists?year=2027', { cookie: other })).data.units.find((u) => u.id === unit.id); assert.deepEqual(row.next, [{ year: 2027, month: 1, ready: true }, { year: 2027, month: 2, ready: true }]); assert.equal(row.canEdit, false);
+  // A new version of a KPI: approved months keep theirs, copied months get the new one and ask to confirm a changed formula.
+  await pool.query("UPDATE kpi_definition SET status_code = 'SUPERSEDED' WHERE library_id = ?", [goal]); await pool.query('INSERT INTO kpi_definition SET ?', [{ library_id: goal, name_en: 'L-G', name_th: 'L-G', unit: '%', direction_code: 'HIGHER', formula_en: 'a/c', status_code: 'APPROVED', version_no: 2 }]);
+  assert.equal((await get()).items[0].versionNo, 1); assert.equal((await step('revise', m)).status, 200); const copy = async (from, until, kpis = [goal, bases]) => post(`${path}/copy`, { version: await version(), from, until, kpis }, m);
+  assert.equal((await copy(2, 2)).code, 'months'); assert.equal((await copy(0, 1)).code, 'EMPTY', 'no year before'); assert.equal((await copy(1, 4)).status, 200); l = await get(); const at = (month, id) => l.items.find((i) => i.month === month && i.libraryId === id);
+  assert.deepEqual([at(2, goal).versionNo, at(3, goal).versionNo, at(3, goal).needsCheck, at(3, bases).needsCheck, at(4, goal).target], [1, 2, true, false, 90]); assert.equal((await copy(1, 4)).code, 'EMPTY', 'nothing is overwritten'); assert.deepEqual(l.missing.map((x) => x.what), ['check', 'check']);
+  await set(goal, [3, 4], { target: '95', weight: '66.67' }); assert.equal((await step('submit', m)).code, 'comment'); assert.equal((await get(other)).items.length, 4, 'the approved list stays'); assert.equal((await get(m, '?live=1')).versionNo, 1);
+  // Time passes: changes look forward only.
+  await set(goal, [2], { target: '99' }); clock = '2027-02-10'; assert.deepEqual((await get()).missing.map((x) => [x.month, x.what]), [[2, 'started']]); assert.equal((await step('submit', m, 'Up to April')).code, 'MISSING'); assert.equal((await post(`${path}/restore`, { version: await version() }, m)).status, 200); l = await get(); assert.deepEqual([at(2, goal).target, at(2, goal).versionNo, l.missing], [90, 1, []]);
+  assert.equal((await set(goal, [2])).code, 'LOCKED', 'an approved KPI stays until the month ends'); assert.equal((await off(bases, [2, 3])).code, 'LOCKED'); assert.equal((await weigh([2], [[goal, '50'], [bases, '50']])).code, 'LOCKED'); assert.equal((await set(raw, [1])).code, 'LOCKED', 'a month that has passed'); assert.equal((await copy(0, 1)).code, 'EMPTY');
+  const extra = await kpi('L-X', 'BASE_KPI'); assert.equal((await set(extra, [2])).code, 'LOCKED', 'nothing is added during the month'); await weigh([3, 4], [[goal, '60'], [bases, '40']]); assert.equal((await step('submit', m, 'Up to April')).status, 200); assert.equal((await step('approve', md2)).status, 200); l = await get(other); assert.deepEqual([l.versionNo, l.ready, l.lockedMonths], [2, [1, 2, 3, 4], [1, 2]]);
+  // Submitted in time but approved too late: the running month doesn't change.
+  await step('revise', m); await set(goal, [3], { target: '97' }); await step('submit', m, 'March'); clock = '2027-03-02'; assert.equal((await step('approve', md2)).code, 'STARTED'); assert.equal((await step('return', md2, 'Too late')).status, 200); await post(`${path}/restore`, { version: await version() }, m); await step('discard', m); clock = '2027-02-10';
+  await step('revise', m); assert.equal((await step('discard', m)).status, 200); assert.equal((await get()).versionNo, 2);
+  // Next year opens in November, and January can copy December.
+  await pool.query('UPDATE kpi_list_item i JOIN kpi_list v ON v.id = i.list_id SET i.month_no = 12 WHERE v.version_no = 2 AND v.register_id = ? AND i.month_no = 4', [l.registerId]); clock = '2027-10-31'; assert.equal((await call(`/api/lists/${unit.id}/2028`, { cookie: m })).status, 404); clock = '2027-11-01';
+  const next = `/api/lists/${unit.id}/2028`; await post(next, {}, m); const v28 = (await call(next, { cookie: m })).data.version; assert.equal((await post(`${next}/copy`, { version: v28, from: 0, until: 2, kpis: [goal, bases] }, m)).status, 200); assert.equal((await call(next, { cookie: m })).data.items.length, 4); clock = '2026-12-28';
+  const choices = (await call(`${path}/choices`, { cookie: m })).data; assert.ok(choices.find((k) => k.code === 'L-B').suggested); assert.ok(!choices.find((k) => k.code === 'B-K1').suggested); assert.equal(choices.some((k) => k.code === 'S1'), false);
+  assert.match(await importLibrary('test/library-sample.json'), /monthly lists written/); const tapc = await unitOf(cookie, 'NP-TAPC'), loaded = (await call(`/api/lists/${tapc.id}/2027`, { cookie: md })).data; assert.deepEqual([loaded.status, loaded.items.length], ['DRAFT', 6], 'the import plans the months it names');
+  assert.deepEqual(listMissing([], [], 2027, { year: 2026, month: 12 }).map((x) => x.what), ['empty']); await put(`/api/approvers/${management.id}/members`, { remove: [b, c] }, cookie); await put(`/api/teams/${unit.id}/members`, { remove: [a, b] }, cookie);
 });
 test('the data dictionary matches the database and explains every column', async () => {
   const { markdown, missing } = await dictionary(pool);

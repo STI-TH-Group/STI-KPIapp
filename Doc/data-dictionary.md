@@ -18,6 +18,9 @@ Generated from the database by `npm run docs:dictionary`. Don't edit: change `db
 - [jd_duty](#jd_duty): The work points of a team. They are the reason for its Base KPIs.
 - [jd_duty_role](#jd_duty_role): Which role items a work point belongs to.
 - [jd_duty_kpi](#jd_duty_kpi): Which KPIs measure a work point.
+- [kpi_register](#kpi_register): A team and a year: the lasting record of its monthly list.
+- [kpi_list](#kpi_list): Versions of a monthly list. One approved and at most one open version per team and year.
+- [kpi_list_item](#kpi_list_item): A KPI on one month of a list, with its target and weight. The weights of a month total 100 before the list can be submitted.
 - [approval_log](#approval_log): Every submit, take back, return and approval of a version.
 - [strategy_action](#strategy_action): Key actions of a strategy, as text from the approved document.
 - [company_statement](#company_statement): Vision, mission and core values, word for word from the approved document.
@@ -304,6 +307,61 @@ Which KPIs measure a work point.
 | `duty_id` | int unsigned | yes | primary, → jd_duty | Work point |
 | `library_id` | int unsigned | yes | primary, → kpi_library | KPI that measures it |
 
+## kpi_register
+
+A team and a year: the lasting record of its monthly list.
+
+| Column | Type | Required | Key | Meaning |
+|---|---|---|---|---|
+| `id` | int unsigned | yes | primary | Key |
+| `unit_id` | int unsigned | yes | → org_unit | Unit. Team or department the list belongs to |
+| `year_no` | smallint unsigned | yes |  | Calendar year of the twelve months |
+| `created_by` | int unsigned |  |  | User who added it. Empty = the import |
+| `created_at` | datetime | yes |  | When it was added |
+
+## kpi_list
+
+Versions of a monthly list. One approved and at most one open version per team and year.
+
+| Column | Type | Required | Key | Meaning |
+|---|---|---|---|---|
+| `id` | int unsigned | yes | primary | Key |
+| `register_id` | int unsigned | yes | → kpi_register | Team and year |
+| `version_no` | smallint unsigned |  |  | Given at approval |
+| `status_code` | enum(DRAFT, SUBMITTED, APPROVED, SUPERSEDED) | yes |  | Draft, submitted, approved or superseded |
+| `version` | int unsigned | yes |  | Counts changes; stops two people overwriting each other |
+| `submitted_by` | int unsigned |  |  | Who submitted it |
+| `submitted_at` | datetime |  |  | When it was submitted |
+| `decided_by` | int unsigned |  |  | Who approved it |
+| `decided_at` | datetime |  |  | When it was approved |
+| `created_by` | int unsigned |  |  | User who added it |
+| `created_at` | datetime | yes |  | When it was added |
+| `updated_by` | int unsigned |  |  | User who last changed it. Empty = nobody changed it since the import |
+| `updated_at` | datetime | yes |  | When it was last changed |
+| `open_key` | tinyint |  |  | One draft at a time |
+| `approved_key` | tinyint |  |  | One approved version at a time |
+
+## kpi_list_item
+
+A KPI on one month of a list, with its target and weight. The weights of a month total 100 before the list can be submitted.
+
+| Column | Type | Required | Key | Meaning |
+|---|---|---|---|---|
+| `id` | int unsigned | yes | primary | Key |
+| `list_id` | int unsigned | yes | → kpi_list | Version of the list |
+| `month_no` | tinyint unsigned | yes |  | 1 to 12 |
+| `library_id` | int unsigned | yes | → kpi_library | The KPI |
+| `definition_id` | int unsigned |  | → kpi_definition | The approved version of the KPI used in this month. Empty = the KPI was not approved yet. A later version changes nothing here |
+| `needs_check` | tinyint(1) | yes |  | 1 = copied with a new unit, formula or direction, so the team confirms the target |
+| `target_type` | enum(NUMBER, REPORT) |  |  | A number, or a report while the baseline is collected |
+| `target_value` | decimal(18, 4) |  |  | The number to reach. For a range, the lowest value |
+| `target_max` | decimal(18, 4) |  |  | Range only: the highest value |
+| `report_text` | varchar(300) |  |  | Which report the team delivers |
+| `weight` | decimal(8, 2) |  |  | Share of the month, in %. All KPIs of a month total 100 |
+| `owner_title` | varchar(200) |  |  | Position that answers for the result, not a name |
+| `baseline` | varchar(500) |  |  | Where the team starts from, and the period |
+| `note` | varchar(2000) |  |  | Free text. Remark, or the wording of the imported file |
+
 ## approval_log
 
 Every submit, take back, return and approval of a version.
@@ -311,8 +369,8 @@ Every submit, take back, return and approval of a version.
 | Column | Type | Required | Key | Meaning |
 |---|---|---|---|---|
 | `id` | int unsigned | yes | primary | Key |
-| `kind_code` | enum(LIBRARY, JD) | yes |  | Library entry or team JD |
-| `record_id` | int unsigned | yes |  | The version it is about: a row of kpi_definition or jd |
+| `kind_code` | enum(LIBRARY, JD, LIST) | yes |  | Library entry, team JD or monthly list |
+| `record_id` | int unsigned | yes |  | The version it is about: a row of kpi_definition, jd or kpi_list |
 | `action_code` | enum(SUBMIT, TAKE_BACK, RETURN, APPROVE) | yes |  | What was done |
 | `comment` | text |  |  | Why it was changed, or why it was returned |
 | `user_id` | int unsigned | yes | → app_user | User |

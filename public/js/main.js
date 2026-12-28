@@ -7,6 +7,7 @@ import { canInstall, install } from './install.js';
 import { api, esc, toast } from './lib.js';
 import { jdPage } from './jd.js';
 import { libraryPage } from './library.js';
+import { listsPage } from './lists.js';
 import { orgPage } from './org.js';
 import { strategyPage } from './strategy.js';
 import { teamsPage } from './teams.js';
@@ -17,8 +18,9 @@ const collapseKey = 'sti-k-collapsed';
 const PAGES = [
   { group: 'KPI' },
   { id: 'home', icon: 'bi-person-badge', en: 'My teams', th: 'ทีมและสิทธิ์ของฉัน', render: homePage },
+  { id: 'lists', icon: 'bi-calendar3', en: 'Monthly KPIs', th: 'KPI รายเดือน', short: 'Monthly', render: listsPage },
   { id: 'library', icon: 'bi-collection', en: 'KPI library', th: 'คลัง KPI', short: 'Library', render: libraryPage },
-  { id: 'strategy', icon: 'bi-signpost-split', en: 'Strategy map', th: 'ผังกลยุทธ์', short: 'Strategy', render: strategyPage },
+  { id: 'strategy', icon: 'bi-signpost-split', en: 'Strategy map', th: 'ผังกลยุทธ์', short: 'Strategy', bottom: false, render: strategyPage },
   { id: 'jd', icon: 'bi-person-workspace', en: 'Team JD', th: 'JD ของทีม', short: 'JD', render: jdPage },
   { id: 'approvals', icon: 'bi-check2-square', en: 'Approvals', th: 'ส่งและอนุมัติ', perm: 'revisions', render: approvalsPage },
   { id: 'org', icon: 'bi-diagram-2', en: 'Org chart', th: 'ผังองค์กร', bottom: false, render: orgPage },
@@ -35,7 +37,7 @@ const visible = () => PAGES.filter((p) => !p.perm || me.perms[p.perm]);
 
 async function showPage() {
   if (!me || !root.querySelector('main')) return;
-  const [name, id, tab] = location.hash.slice(1).split('/');
+  const [name, id, tab, more] = location.hash.slice(1).split('/');
   const page = visible().find((p) => p.id && p.id === name) ?? visible().find((p) => p.id);
   document.body.classList.remove('menu-open');
   document.title = `${page.en} · STI K`;
@@ -45,7 +47,7 @@ async function showPage() {
   const main = document.createElement('main');
   root.querySelector('main').replaceWith(main);
   scrollTo(0, 0);
-  try { await page.render(main, me, id, tab); } catch (e) { main.innerHTML = `<div class="card error" role="alert">${esc(e.message)}</div>`; }
+  try { await page.render(main, me, id, tab, more); } catch (e) { main.innerHTML = `<div class="card error" role="alert">${esc(e.message)}</div>`; }
 }
 
 function accountMenu(open, focus) {

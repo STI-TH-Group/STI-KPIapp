@@ -8,6 +8,8 @@ const folder = new URL('../db/', import.meta.url);
 export async function migrate(connectionConfig, log = console.log) {
   const db = await mysql.createConnection({ ...connectionConfig, multipleStatements: true });
   try {
+    const [found] = await db.query('SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE()');
+    if (found.length && !found.some((r) => r.t === 'schema_migration')) throw new Error('This database holds tables of another program. Give STI K a database of its own.');
     await db.query('CREATE TABLE IF NOT EXISTS schema_migration (name VARCHAR(100) PRIMARY KEY, checksum CHAR(64) NOT NULL, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)');
     const [rows] = await db.query('SELECT name, checksum FROM schema_migration');
     const applied = new Map(rows.map((r) => [r.name, r.checksum]));
