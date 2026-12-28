@@ -4,18 +4,26 @@ Guidance for Claude Code and contributors working in the **STI KPI App** reposit
 
 ## What this repository is
 
-The STI KPI App: a Tier 1, standalone intranet app at `http://sti-apps:8080/kpi`, governed by
-**STI-STD-2026-001 STI Application Development Standard**. The design is in
-`Doc/STI_KPI_App_TDD.html` (read it before changing anything) and the clickable mock-up is in
-`Doc/STI_KPI_App_Prototype.html`. Status: design and prototype only; no production code yet.
+The STI KPI App (product mark **STI K**): org units, KPI lists with versions and approval, later results, org chart and
+team JD. The design is `Doc/STI_KPI_App_TDD.html` (EN-TH, v0.28; read it before changing anything). The clickable mock-up
+`Doc/STI_KPI_App_Prototype.html` is older and only a reference for wording.
+
+- **Stack: the same as STI-C** (repo `STI-CRM`): Node 24, Express 5, `mysql2` with hand-written SQL, MySQL 8.4, plain
+  HTML/CSS/JS without a build step. This replaces the .NET/React design of v0.5; STI-STD-2026-001 needs an exception for it.
+- `db/` numbered scripts, never edited once applied elsewhere · `src/` server, `src/routes/` one file per area ·
+  `public/` screens · `scripts/` · `test/`. How to run it: `README.md`.
+- **Rights live only in `src/perm.js`** and are checked on the server. User profile: Goal KPI and Base KPI ticks.
+  Team profile: members and the approver group. Approver group: approves
+  the monthly lists of the teams that name it, and keeps their JD and Base KPIs. Management approves every new version.
+- Every answer is `{ success, message, data, code }`, every message is EN · TH. A stale version gives 409. Records are closed
+  or archived, not deleted, and every change is written to `audit_log`.
+- Run `npm test` and `npm run test:ui` before saying a change is done.
+- Never commit ERP data, passwords, settings files, server addresses or logins.
 
 ### STI Main (the main app)
 
-KPI talks to **STI Main**, repo `STI-TH-Group/Mainpage` (locally
-`C:\Users\thana\Project\STI\STI-TH-Group\Mainpage`). Staff sign in only there, and KPI is
-its SSO client `sti-kpi`. The contract is in Mainpage's `SSO-Handshake.md` (§14 records what
-is actually implemented) and `Backend/sso/`. Where the KPI design and STI Main's code disagree,
-check the code, record the difference in `changes/auth-security.md`, and fix the KPI design.
+Sign-in through **STI Main** (repo `STI-TH-Group/Mainpage`) comes when KPI is installed at STI. Until then KPI has its own
+sign-in, as STI-C has. The contract is in Mainpage's `SSO-Handshake.md` and `changes/auth-security.md`.
 Do not change STI Main from this repository.
 
 ## Standard rule: always record changes in `changes/`
@@ -38,12 +46,12 @@ files but has no change-log entry is not complete.
 | Area | File | Covers |
 |------|------|--------|
 | Design & documentation | `changes/design-docs.md` | TDD, prototype, README, this file |
-| Backend | `changes/backend.md` | `STI.Kpi.Api`: controllers, business rules, scoring, background jobs |
-| Frontend | `changes/frontend.md` | `STI.Kpi.Web`: React screens, TH/EN text, branding |
-| Database | `changes/database.md` | `sti_kpi` schema, numbered migrations, seed data |
-| Auth & security | `changes/auth-security.md` | STI Main SSO, local admin login, roles, privacy, audit |
+| Backend | `changes/backend.md` | `src/`: routes, business rules, scoring |
+| Frontend | `changes/frontend.md` | `public/`: screens, TH/EN text, branding |
+| Database | `changes/database.md` | `db/`: tables, numbered scripts, first data |
+| Auth & security | `changes/auth-security.md` | Sign-in, rights, privacy, audit, later STI Main SSO |
 | ERP integration | `changes/erp-integration.md` | Resin DW and `pps2` read-only feeds, import job |
-| Deployment & ops | `changes/deployment-ops.md` | IIS, App Pool, YARP gateway, ports, config, TLS, SMTP |
+| Deployment & ops | `changes/deployment-ops.md` | Docker image, compose file, ports, settings, TLS |
 
 Add a new area file (and a row here and in `changes/README.md`) only when a change fits none of
 the existing areas.

@@ -7,6 +7,8 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+
 ### Stack and role
 - **React 19 + Vite + TypeScript + Tailwind 4**. `npm run dev` on port **5330**, proxying `/api` to 5230.
 - Owns screens, navigation, TH/EN text and instant feedback while typing. It **never** touches the database or decides permissions; route guards and hidden buttons are UX only.
@@ -64,6 +66,67 @@ The prototype is vanilla JS in one file. It is the reference for screens and wor
 - [ ] Assignment picker: no staff search is available to KPI yet, so admins may have to type usernames (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-28: Approvals page and versions
+- **What:** Approvals: waiting, submitted and drafts, by team, several at once. KPI and JD pages: Revise, Submit, Take back, Return, Approve, Discard, what changes, and approved versions. Approvals takes the place of Teams in the phone's bottom bar.
+- **Why:** Decision of 28 December: teams' management keeps them, Management approves before a revision is live.
+- **Files:** `public/js/approvals.js`, `public/js/library.js`, `public/js/jd.js`, `public/js/home.js`, `public/js/main.js`, `scripts/ui-check.js`
+- **Impact:** None
+
+### 2026-12-28: Team JD in Thai and English
+- **What:** Team cards, KPI tags, related work and the edit lists show both languages.
+- **Why:** The page showed some parts in one language only.
+- **Files:** `public/js/jd.js`, `public/css/app.css`
+- **Impact:** Display only.
+
+### 2026-12-28: Four strategies, key actions as text
+- **What:** The map shows each strategy with its KPIs, then its key actions as plain text.
+- **Why:** STI has four strategies; key actions are not strategies.
+- **Files:** `public/js/strategy.js`, `public/js/library.js`
+- **Impact:** A strategy without a KPI is marked; a key action no longer is.
+
+### 2026-12-28: Team JD
+- **What:** `#jd`: every team with its role and progress; a team page with role, customers, not our job, R1–R4, work points and their KPIs, gaps marked; editing for members who may edit Base KPIs. A KPI page shows the work it measures.
+- **Why:** The KPI app is the master of the team JDs from now on.
+- **Files:** `public/js/jd.js`, `public/js/library.js`, `public/js/main.js`, `public/css/app.css`, `scripts/ui-check.js`
+- **Impact:** The org chart moved from the phone's bottom bar to the menu.
+
+### 2026-12-28: Vision, mission and core values
+- **What:** Shown above the Goal on the Strategy map, read only.
+- **Why:** The user asked to capture them as the approved document has them.
+- **Files:** `public/js/strategy.js`, `public/css/app.css`
+- **Impact:** Thai from the Thai edition, English from the English edition.
+
+### 2026-12-28: KPI library and strategy map
+- **What:** `#library`: search and filter, an entry page, register, edit a draft; entries that look alike are shown while a name is typed. `#strategy`: Goal, strategies, key actions and their KPIs, with gaps marked. The phone's bottom bar keeps five pages; the others are in the menu.
+- **Why:** Step 0.2 of the design.
+- **Files:** `public/js/library.js`, `public/js/strategy.js`, `public/js/main.js`, `public/css/app.css`, `scripts/ui-check.js`
+- **Impact:** Submitting and approving come next in step 0.2.
+
+### 2026-12-28: Org chart drawn as a tree
+- **What:** Boxes with connecting lines from the company down. A box shows the head; choosing it shows everyone named there. Narrow screens get one indented tree.
+- **Why:** The first version was hard to read as a chart.
+- **Files:** `public/js/org.js`, `public/css/app.css`, `scripts/ui-check.js`
+- **Impact:** Display only. Names give no rights.
+
+### 2026-12-28: Primary approver and delegates
+- **What:** The members dialog of an approver group chooses the primary approver. The page flags a group without a primary or without a delegate.
+- **Why:** Requested by the business: each management group has a primary and a delegate.
+- **Files:** `public/js/approvers.js`, `public/js/members.js`, `scripts/ui-check.js`
+- **Impact:** Both may approve; an incomplete group is flagged, not blocked. Sending lists to the primary first comes with approvals in step 0.2.
+
+### 2026-12-28: Org chart page
+- **What:** New page **Org chart** (`#org`): every unit with the people who head or supervise it. Administrators also see what is still to confirm.
+- **Why:** Requested by the business: check the org chart built from existing data.
+- **Files:** `public/js/org.js`, `public/js/main.js`, `public/css/app.css`, `scripts/ui-check.js`
+- **Impact:** Brought forward from step 1.2, read-only. Not in the TDD yet.
+
+### 2026-12-28: Screens for step 0.1
+- **What:** My teams, Teams (tree and team profile), Approver groups, Users, Feedback, sign-in; light and dark, desktop and phone, installable. Shell as STI-C with the STI K mark.
+- **Why:** Step 0.1 of the plan.
+- **Files:** `public/`, `scripts/ui-check.js`
+- **Impact:** None
+- **Ref:** [backend.md](backend.md), TDD section 9
 
 ### 2026-11-12: Design baseline recorded from TDD v0.5
 - **What:** Recorded the frontend design: stack, pages, sign-in behaviour, branding, accessibility, porting steps.

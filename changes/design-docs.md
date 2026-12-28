@@ -6,6 +6,8 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md).
 
 ## Design baseline
 
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+
 ### Documents
 | Document | Version | Status |
 |---|---|---|
@@ -42,6 +44,88 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md).
 - [ ] Sign-off on the six decisions requested in TDD section 7 (listed in the area files)
 
 ## Log
+
+### 2026-12-28: TDD v0.28, who keeps and who approves
+- **What:** Sections 4, 6, 9 to 12 follow the rule: the management of a team keeps JD and Base KPIs, Management approves each version.
+- **Why:** Decision of 28 December: teams' management keeps them, Management approves before a revision is live.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`
+- **Impact:** The monthly list of a team is still approved by the group in its profile.
+
+### 2026-12-28: TDD v0.27, first import figures
+- **What:** 171 library entries, 28 Goal KPIs, 193 work points.
+- **Why:** The Sales KPI plan replaced the earlier Sales KPIs and work points.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`
+- **Impact:** Figures only.
+
+### 2026-12-28: TDD v0.26, four strategies
+- **What:** Goal, strategy, KPI, and nothing in between.
+- **Why:** STI has four strategies; key actions are not strategies.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`
+- **Impact:** Text only.
+
+### 2026-12-28: TDD v0.25, Team JD moves to Phase 0
+- **What:** The app is the master of every team's JD, and its work points are the reason for the Base KPIs, so the JD comes with the library in step 0.2.
+- **Why:** The KPI app is the master of the team JDs from now on.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`
+- **Impact:** Step 1.3 is dropped. JDs of positions stay in Phase 2.
+
+### 2026-12-28: TDD v0.24, vision, mission and core values
+- **What:** Where they are kept and shown.
+- **Why:** The user asked to capture them as the approved document has them.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`
+- **Impact:** Text only.
+
+### 2026-12-28: TDD v0.23, approved wording
+- **What:** The Goal and the four strategies use the exact wording of the approved vision and strategy document.
+- **Why:** Management approved that wording; it isn't to be rewritten.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`
+- **Impact:** Text only.
+
+### 2026-12-28: TDD v0.22, library drafts and import result
+- **What:** Everyone who signs in can read library drafts, marked as drafts, so nobody registers a KPI twice. A Goal or strategy needs only its name. The result of the import is listed.
+- **Why:** Step 0.2 of the design.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`
+- **Impact:** Drafts of team lists stay limited as before.
+
+### 2026-12-28: TDD v0.21, primary approver, delegates and org chart page
+- **What:** Each approver group has one primary and at least one delegate. The Org chart page of step 0.1 is described.
+- **Why:** Requested by the business: each management group has a primary and a delegate.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`, `changes/*.md`
+- **Impact:** Both may approve; an incomplete group is flagged, not blocked. Sending lists to the primary first comes with approvals in step 0.2.
+
+### 2026-12-28: Next Process stays under Production
+- **What:** Confirmed by the business. Chart S-HR-04 Rev.1 draws it under the General Manager; the app keeps it as a section of Production.
+- **Why:** The KPI structure follows the department, not the reporting line on the chart.
+- **Files:** none
+- **Impact:** No change to the tree or the approver groups. Next Process lists go to Production management.
+
+### 2026-12-28: TDD v0.20, KPIs set by month
+- **What:** Start date, end date and the standing / ad hoc choice are removed. A KPI on a month's list is used for that month. `kpi_list_item` holds one row per version, month and KPI.
+- **Why:** Requested by the business: KPIs are set and evaluated by month anyway.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`, `changes/*.md`
+- **Impact:** To build in step 0.3 with the team lists. No code yet.
+- **Ref:** TDD sections 4, 7 and 8
+
+### 2026-12-28: TDD v0.19, Goal as the top level
+- **What:** Three levels in the library: Goal, Strategy (with key actions), KPI. Types are GOAL, STRATEGY, GOAL_KPI and BASE_KPI. Every strategy belongs to one Goal. Goals and strategies are not picked or scored.
+- **Why:** Requested by the business: Goal > Strategy > KPI.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`, `changes/*.md`
+- **Impact:** To build in step 0.2 with the library. No code yet.
+- **Ref:** TDD sections 4 and 8
+
+### 2026-12-28: TDD v0.18, copy from the previous month
+- **What:** A team can fill one or more months of its KPI plan from the month before: same KPIs, targets and weights, into the draft. A revised KPI comes in its newest approved version; earlier months keep the old one.
+- **Why:** Requested by the business, so teams only enter what changes.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `CLAUDE.md`, `changes/*.md`
+- **Impact:** To build in step 0.3 with the team lists. No code yet.
+- **Ref:** TDD section 4
+
+### 2026-12-28: TDD v0.17 on the STI-C stack
+- **What:** Technical design rewritten in English and Thai: same stack as STI-C, KPI library and team lists with versions, approver groups, planning by month for the year, four scoring levels, phases 0 to 2. README and CLAUDE.md follow it.
+- **Why:** The KPI app is built the way the sales CRM was. Teams need to finish their 2027 KPIs first.
+- **Files:** `Doc/STI_KPI_App_TDD.html`, `README.md`, `CLAUDE.md`, `changes/*.md`
+- **Impact:** STI-STD-2026-001 needs an exception, together with STI-C. Thai text still needs proofreading by a person.
+- **Ref:** TDD sections 1 to 11
 
 ### 2026-11-12: Area files filled from TDD v0.5 and checked against STI Main
 - **What:** Added a design baseline and an open-items checklist to every area file, from TDD v0.5. Checked the SSO design against the STI Main code and recorded the differences.

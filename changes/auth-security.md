@@ -8,6 +8,8 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline
 
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+
 ### Principles
 - Staff sign in **only through STI Main** with their AD account. KPI has no staff login form, never sees an AD password and never talks to Active Directory.
 - KPI's own login page is for **local admin accounts only**.
@@ -109,9 +111,31 @@ KPI endpoints: `GET /sso/start`, `GET /sso/callback`, `POST /api/auth/session`, 
 - [ ] Link to pay (changes the approval and privacy rules for 2028)
 - [ ] Decision requested: staff sign in only through STI Main; the login page is for local admins only
 - [ ] Decision requested: approve the AD groups and the assignment model
+- [ ] Infra: create a dedicated KPI app account with only `SELECT, INSERT, UPDATE, DELETE` on `sti_kpi.*`, and a separate read-only account for the ERP/DW feed; the app must not use `tns`
+- [ ] Infra: change the `tns` password (weak, and shared during the 2026-11-13 check) and review its `WITH GRANT OPTION` rights
 - [x] ~~AD groups or STI Main per-app permissions?~~ Settled: AD groups (STI Main has no per-app permissions)
 
 ## Log
+
+### 2026-12-28: Who keeps and who approves JDs and Base KPIs
+- **What:** The management of a team keeps its JD and Base KPIs: the group in the team profile, with the department above it, or a member with the Base KPI tick. Only Management approves versions, and never its own submission. Before, the group of the team was to approve Base KPIs.
+- **Why:** Decision of 28 December: teams' management keeps them, Management approves before a revision is live.
+- **Files:** `src/perm.js`
+- **Impact:** `approveGoalKpi` is now `approveRevisions`.
+
+### 2026-12-28: Sign-in and rights for step 0.1
+- **What:** Own sign-in as in STI-C (scrypt, strict cookie `stik_session`, lock after 5 wrong tries, forced first password change). Rights: Goal KPI and Base KPI ticks on the user profile, team membership, and approver groups. All in `src/perm.js`, read on every request.
+- **Why:** Each team has one group that approves its list: departments by Management, sections and sub-sections by the management group of their department.
+- **Files:** `src/auth.js`, `src/perm.js`, `src/access.js`, `src/password.js`, `src/routes/users.js`
+- **Impact:** An administrator has no approval right by default. STI Main sign-in follows when KPI is installed at STI.
+- **Ref:** [database.md](database.md), TDD sections 4 and 10
+
+### 2026-11-13: Database account found over-privileged
+- **What:** The only account with access to `sti_kpi` is `tns`, which has `ALL PRIVILEGES ... WITH GRANT OPTION` on `sti_kpi`, production ERP `pps2` and `pps2_data_wh`, and a weak password. No dedicated KPI app account exists.
+- **Why:** Found while checking the DW team's build of `sti_kpi`. Least privilege requires the app to hold only data rights on its own schema and read-only rights on ERP sources; a KPI app bug or leaked config would otherwise reach the live ERP.
+- **Files:** `changes/auth-security.md`
+- **Impact:** Infra team to create the app and feed accounts and change the `tns` password. Do not put `tns` in KPI config.
+- **Ref:** [database.md](database.md) and [deployment-ops.md](deployment-ops.md) 2026-11-13 entries
 
 ### 2026-11-12: Baseline checked against STI Main code
 - **What:** Checked the SSO design against `Mainpage` (`SSO-Handshake.md` §14 and `Backend/sso/`, commit `d3148b5`). Recorded the contract as implemented and eight differences from TDD v0.5.

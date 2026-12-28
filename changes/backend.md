@@ -7,6 +7,8 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+
 ### Stack and role
 - ASP.NET Core on **.NET 10**, built from `templates/tier1-core-dotnet`. Hosted on IIS (App Pool `STI.Kpi`, port **5230**, `PathBase = /kpi`).
 - The **only writer** to `sti_kpi`. It owns business rules, scoring, permissions, sign-in, jobs, and all database and ERP access. It never renders pages.
@@ -97,6 +99,61 @@ This class holds the rules. `scoring.ts` mirrors them only for instant feedback 
 - [ ] Map AD roles by group DN or SID in `KpiPolicies.cs` (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-28: Versions and approval of library entries and JDs
+- **What:** `/api/revisions` (what is open), `/api/revisions/:action` with revise, submit, take-back, return, approve, discard, for one or several, all or nothing. Lists, map and JD show the version in force; `?revision=1` gives the one being prepared.
+- **Why:** Decision of 28 December: teams' management keeps them, Management approves before a revision is live.
+- **Files:** `src/revisions.js`, `src/routes/revisions.js`, `src/library.js`, `src/jd.js`, `test/app.test.js`
+- **Impact:** Retiring a KPI is not built yet.
+
+### 2026-12-28: Four strategies, key actions as text
+- **What:** A strategy belongs to a Goal and nothing but KPIs hang below it.
+- **Why:** STI has four strategies; key actions are not strategies.
+- **Files:** `src/library.js`, `src/routes/library.js`, `scripts/import-library.js`, `test/app.test.js`
+- **Impact:** KPIs link to a strategy, never to a key action.
+
+### 2026-12-28: Team JD
+- **What:** `/api/jds`, `/api/jds/:unitId` (read, save the whole draft); the import loads JDs with the same rule as the library: only drafts nobody changed.
+- **Why:** The KPI app is the master of the team JDs from now on.
+- **Files:** `src/jd.js`, `src/routes/jd.js`, `src/routes/library.js`, `scripts/import-library.js`, `test/app.test.js`
+- **Impact:** Approval follows with that of the library.
+
+### 2026-12-28: Vision, mission and core values
+- **What:** The import loads them from the local file and replaces what is there; `/api/strategy-map` returns them.
+- **Why:** The user asked to capture them as the approved document has them.
+- **Files:** `scripts/import-library.js`, `src/routes/library.js`, `test/app.test.js`
+- **Impact:** The approved text stays out of the repository.
+
+### 2026-12-28: KPI library, strategy map and import
+- **What:** `/api/library`, `/api/library/lists`, `/api/strategy-map`; rules in `src/library.js`, shared with `npm run import:library`. The import writes drafts only and leaves anything a person changed alone.
+- **Why:** Step 0.2 of the design.
+- **Files:** `src/library.js`, `src/routes/library.js`, `scripts/import-library.js`, `test/app.test.js`, `test/library-sample.json`
+- **Impact:** Real KPIs come from a local file in `.local/`, never from the repository.
+
+### 2026-12-28: Head of a unit in the org chart data
+- **What:** `GET /api/org-people` returns `isHead`; `load:people` reads `head`.
+- **Why:** The first version was hard to read as a chart.
+- **Files:** `src/routes/teams.js`, `scripts/load-people.js`
+- **Impact:** Display only. Names give no rights.
+
+### 2026-12-28: Primary approver and delegates
+- **What:** `PUT /api/approvers/:id/members` takes `primary` (a member's id, or null). `GET /api/approvers` returns `isPrimary`.
+- **Why:** Requested by the business: each management group has a primary and a delegate.
+- **Files:** `src/routes/approvers.js`, `test/app.test.js`
+- **Impact:** Both may approve; an incomplete group is flagged, not blocked. Sending lists to the primary first comes with approvals in step 0.2.
+
+### 2026-12-28: Names on the org chart
+- **What:** `GET /api/org-people` for everyone signed in; the check notes go to administrators only. `npm run load:people -- <file>` replaces the names from a local file.
+- **Why:** Requested by the business: check the org chart built from existing data.
+- **Files:** `src/routes/teams.js`, `scripts/load-people.js`, `test/app.test.js`
+- **Impact:** Brought forward from step 1.2, read-only. Not in the TDD yet.
+
+### 2026-12-28: Server for step 0.1
+- **What:** Express app with users, teams (profile, order, close, members), approver groups and feedback. 27 tests.
+- **Why:** Step 0.1 of the plan.
+- **Files:** `src/`, `scripts/`, `test/app.test.js`, `package.json`
+- **Impact:** None
+- **Ref:** [frontend.md](frontend.md), TDD section 9
 
 ### 2026-11-12: Design baseline recorded from TDD v0.5
 - **What:** Recorded the backend design: stack, layout, modules and API, contract, business rules, scoring, jobs.

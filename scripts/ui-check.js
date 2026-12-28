@@ -1,0 +1,163 @@
+// Walks the real screens in the installed Chrome on the TEST database (which it clears): first sign-in, every menu
+// page per role, adding a user, phone width, light and dark. Usage: npm run test:ui [-- screenshot folder]
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import mysql from 'mysql2/promise';
+import { chromium } from 'playwright-core';
+import { createApp } from '../src/app.js';
+import { appConfig, dbConfig } from '../src/config.js';
+import { createPool } from '../src/db.js';
+import { migrate, reset } from '../src/migrate.js';
+import { hashPassword } from '../src/password.js';
+
+const env = process.env, out = process.argv[2], PASSWORD = 'screen check 42';
+const database = dbConfig(env, { user: env.TEST_DB_USER, password: env.TEST_DB_PASSWORD, database: env.TEST_UI_DB_NAME ?? env.TEST_DB_NAME }); // its own database, so it can run beside npm test
+await reset(database); await migrate(database, () => {});
+const pool = createPool(database), hash = await hashPassword(PASSWORD);
+const add = (username, extra = {}, change = 0) => pool.query('INSERT INTO app_user SET ?', [{ username, full_name: `ทดสอบ ${username}`, password_hash: hash, must_change_password: change, ...extra }]);
+await Promise.all([add('boss', { is_admin: 1, edit_goal_kpi: 1 }), add('somchai', { edit_base_kpi: 1 }), add('reader'), add('md'), add('newbie', {}, 1)]);
+const keys = generateKeyPairSync('rsa', { modulusLength: 2048 }), invitation = (email) => { const part = (v) => Buffer.from(JSON.stringify(v)).toString('base64url'), text = `${part({ alg: 'RS256', kid: 'k' })}.${part({ email, aud: ['a'], iss: 'https://test.cloudflareaccess.com', exp: 9e9 })}`; return `${text}.${sign('RSA-SHA256', Buffer.from(text), keys.privateKey).toString('base64url')}`; };
+await add('guest', {}, 1); await pool.query("UPDATE app_user SET email = 'guest@example.com', remote_access = 1 WHERE username = 'guest'");
+const server = createApp({ pool, config: { ...appConfig({ ENVIRONMENT_NAME: 'Test' }), access: { team: 'test.cloudflareaccess.com', aud: 'a', load: async () => [{ ...keys.publicKey.export({ format: 'jwk' }), kid: 'k' }] } }, log: { error() {} } }).listen(0);
+await new Promise((r) => server.once('listening', r));
+const base = `http://127.0.0.1:${server.address().port}`;
+if (out) await mkdir(out, { recursive: true });
+// Somchai is in one team and approves for Production.
+await pool.query("INSERT INTO team_member (unit_id, user_id) SELECT o.id, u.id FROM org_unit o, app_user u WHERE o.code = 'NP-TAPC' AND u.username = 'somchai'");
+await pool.query("INSERT INTO approver_member (group_id, user_id) SELECT g.id, u.id FROM approver_group g, app_user u WHERE g.name_en = 'Production management' AND u.username = 'somchai'");
+await pool.query("INSERT INTO approver_member (group_id, user_id) SELECT g.id, u.id FROM approver_group g, app_user u WHERE g.is_management = 1 AND u.username = 'md'");
+await pool.query("INSERT INTO unit_person (unit_id, full_name, title, source_doc, check_note, is_head) SELECT id, 'สมหญิง ทดสอบ', 'หัวหน้างาน', 'Test chart', 'Test check', 1 FROM org_unit WHERE code IN ('NP', 'NP-TAPC', 'QC')");
+// A small library, loaded the way the real one is.
+const loaded = spawnSync(process.execPath, ['scripts/import-library.js', 'test/library-sample.json'], { env: { ...env, DB_USER: env.TEST_DB_USER, DB_PASSWORD: env.TEST_DB_PASSWORD, DB_NAME: database.database }, encoding: 'utf8' }); if (loaded.status) throw new Error(loaded.stderr);
+const browser = await chromium.launch({ channel: 'chrome' }), problems = []; let screens = 0;
+
+async function session(name, { width = 1366, height = 800, theme = 'dark', refusals = /401/, userAgent } = {}, steps) {
+  const context = await browser.newContext({ viewport: { width, height }, userAgent }), page = await context.newPage(); let at = 'sign-in';
+  page.setDefaultTimeout(8000);
+  await context.addInitScript((t) => { if (!localStorage.getItem('sti-k-theme')) localStorage.setItem('sti-k-theme', t); }, theme);
+  const bad = (m) => problems.push(`${name} ${at}: ${m}`);
+  page.on('pageerror', (e) => bad(`script error ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error' && !refusals.test(m.text())) bad(`console ${m.text()}`); });
+  const look = async (label) => {
+    at = label; await page.waitForLoadState('networkidle'); await page.evaluate(() => document.fonts.ready); screens += 1;
+    const r = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, text: document.body.innerText, images: [...document.images].filter((i) => !i.naturalWidth).length }));
+    const off = await page.evaluate(() => {
+      const bar = document.querySelector('.topbar')?.getBoundingClientRect(); if (!bar) return [];
+      return [...document.querySelectorAll('main > .head, main > .card, main > .tabs, main > .stages, main > .tab, #list > .board, #view > .cal, #view > .cal-days > .card, .tab > .card, .tab > .columns, .tab > .tiles, #list > .table')].map((x) => x.getBoundingClientRect()).filter((b) => b.width && (Math.abs(b.left - bar.left) > 1 || Math.abs(b.right - bar.right) > 1)).map((b) => `${Math.round(b.left - bar.left)}/${Math.round(bar.right - b.right)}px`);
+    });
+    if (off.length) bad(`content not in line with the top bar: ${off[0]}`);
+    if (r.over > 0) bad(`${r.over}px too wide`); if (/undefined|NaN|\[object/.test(r.text)) bad('broken text'); if (r.images) bad('missing picture');
+    if (out) await page.screenshot({ path: `${out}/${name}-${label}.png` });
+  };
+  const signIn = async (user, password = PASSWORD) => { await page.fill('[name=username]', user); await page.fill('[name=password]', password); await page.click('[type=submit]'); };
+  try { await page.goto(base); await look('sign-in');
+    if (await page.$eval('.signin-card', (el) => getComputedStyle(el).backgroundColor) !== 'rgb(36, 58, 115)') bad('the sign-in card should always be dark'); await steps({ page, look, signIn }); } catch (e) { bad(`stopped: ${e.message.split('\n')[0]}`); if (out) await page.screenshot({ path: `${out}/${name}-stopped.png` }); }
+  await context.close();
+}
+const everyPage = (user, count) => async ({ page, look, signIn }) => {
+  await signIn(user); await page.waitForSelector('main h1');
+  const ids = await page.$$eval('.menu a', (a) => a.map((x) => x.hash.slice(1)));
+  if (ids.length !== count) throw new Error(`${ids.length} menu pages, expected ${count}`);
+  for (const id of ids) { await page.evaluate((x) => { location.hash = x; }, id); await page.waitForSelector(`.menu a.on[href="#${id}"]`, { state: 'attached' }); await page.waitForSelector('main h1'); await look(id); }
+};
+await Promise.all([
+  session('admin', {}, async (s) => {
+    await everyPage('boss', 10)(s); await s.page.click('.menu a[href="#users"]'); await s.page.waitForSelector('main h1:has-text("Users")'); await s.page.waitForSelector('tr:has-text("newbie"):has-text("New password due")'); if (await s.page.$('tr:has-text("guest"):has-text("New password due")')) throw new Error('an invited person needs no password'); await s.look('users-status');
+    const { page, look, signIn } = s;
+    await page.click('#add'); await page.fill('dialog [name=username]', 'malee'); await page.fill('dialog [name=fullName]', 'มาลี ทดสอบ'); await look('add-user');
+    await page.click('dialog [type=submit]'); const password = await page.innerText('.secret'); await page.click('dialog [data-close]');
+    await page.waitForSelector('td:has-text("มาลี ทดสอบ")');
+    await page.click('#toggle'); await look('collapsed');
+    if (await page.isVisible('#logout')) throw new Error('account menu should start closed');
+    await page.click('#account'); await look('account'); await page.keyboard.press('Escape'); if (await page.isVisible('#logout')) throw new Error('Escape should close the menu');
+    await page.click('#account'); await page.click('#password'); await page.waitForSelector('dialog [name=current]'); await page.click('dialog [data-close]');
+    await page.click('#account'); await page.click('#logout');
+    await signIn('malee', password); await page.waitForSelector('[name=next]'); await look('first-password');
+    await page.fill('[name=current]', password); await page.fill('[name=next]', PASSWORD); await page.fill('[name=again]', PASSWORD); await page.click('[type=submit]');
+    await page.waitForSelector('main h1');
+  }),
+  session('sales', { theme: 'light' }, everyPage('somchai', 8)),
+  session('light', { theme: 'light' }, async (s) => {
+    await everyPage('boss', 10)(s); await s.page.click('#account'); await s.look('account'); await s.page.keyboard.press('Escape');
+    await s.page.click('#theme'); await s.page.reload(); await s.page.waitForSelector('main h1');
+    if (await s.page.evaluate(() => document.documentElement.dataset.theme) !== 'dark') throw new Error('the chosen theme should be kept');
+  }),
+  session('light-phone', { width: 390, height: 844, theme: 'light' }, everyPage('somchai', 8)),
+  session('phone', { width: 390, height: 844 }, async (s) => { await everyPage('boss', 10)(s); await s.page.click('#account'); await s.look('account'); await s.page.mouse.click(4, 600); if (await s.page.isVisible('#logout')) throw new Error('a click elsewhere should close the menu'); await s.page.click('#toggle'); await s.look('menu'); await s.page.mouse.click(380, 600);
+    for (const id of ['approvals', 'jd', 'strategy', 'library', 'home']) { await s.page.click(`.bottombar a[href="#${id}"]`); await s.page.waitForSelector(`.bottombar a.on[href="#${id}"]`); }
+    if (await s.page.$$eval('.bottombar a', (all) => all.some((a) => a.scrollWidth > a.clientWidth))) throw new Error('a name in the bottom bar is cut off');
+    await s.page.goto(`${base}/#teams`); await s.page.waitForSelector('.unit'); await s.page.evaluate(() => scrollTo(0, document.body.scrollHeight)); if (await s.page.evaluate(() => document.querySelector('.note-below').getBoundingClientRect().bottom > document.querySelector('.bottombar').getBoundingClientRect().top)) throw new Error('the bottom bar covers the end of the page'); await s.look('page-end');
+  }),
+  session('app', { width: 390, height: 844, refusals: /401|ERR_/ }, async ({ page, look, signIn }) => {
+    await signIn('somchai'); await page.waitForSelector('main h1'); await page.evaluate(() => navigator.serviceWorker.ready);
+    const cdp = await page.context().newCDPSession(page), { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors'), wrong = installabilityErrors.filter((x) => x.errorId !== 'in-incognito'); if (wrong.length) throw new Error(`can't be installed: ${JSON.stringify(wrong)}`);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt'))); await page.click('#account'); await page.waitForSelector('#install:visible'); if (await page.$eval('#account-menu [role=menuitem]:not([hidden])', (b) => b.id) !== 'install') throw new Error('Install app should come first in the menu'); await look('install'); await page.keyboard.press('Escape');
+    await page.context().setOffline(true); await page.reload(); await page.waitForSelector('text=Can’t reach the server'); if (await page.$eval('body', (b) => getComputedStyle(b).backgroundColor) !== 'rgb(18, 32, 63)') throw new Error('the offline page has no style'); if (out) await page.screenshot({ path: `${out}/app-offline.png` });
+    const kept = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)))).flat().sort().join()); if (kept !== '/css/offline.css,/offline.html') throw new Error(`stored on the phone: ${kept}`);
+    await page.context().setOffline(false); await page.click('a'); await page.waitForSelector('main h1');
+  }),
+  // An iPhone has no prompt: the menu shows the steps instead.
+  session('iphone', { width: 390, height: 844, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' }, async ({ page, look, signIn }) => {
+    await signIn('somchai'); await page.waitForSelector('main h1'); await page.click('#account'); await page.click('#install'); await page.waitForSelector('dialog .steps li:nth-child(3)'); await look('install-steps');
+  }),
+  session('teams', { theme: 'light' }, async ({ page, look, signIn }) => {
+    await signIn('boss'); await page.waitForSelector('main h1'); await page.goto(`${base}/#teams`); await page.waitForSelector('.unit'); const unit = (name) => page.locator('.unit', { hasText: name }).last();
+    if (await page.locator('.unit').count() !== 36) throw new Error('36 units expected');
+    await page.click('#none'); if (await page.locator('.unit').count() > 25) throw new Error('Close all should fold the tree'); await page.click('#all');
+    await page.fill('#find', 'NP-TAPC'); await page.waitForFunction(() => document.querySelectorAll('.unit').length < 6); await look('search'); await page.fill('#find', ''); await page.waitForFunction(() => document.querySelectorAll('.unit').length === 36);
+    // A new section takes the group of its neighbours; a department, Management.
+    const chosen = () => page.$eval('dialog [name=approverGroupId]', (s) => s.selectedOptions[0].textContent);
+    await page.click('#add'); await page.selectOption('dialog [name=kind]', 'DEPARTMENT'); if (!(await chosen()).startsWith('Management')) throw new Error(`a department should go to Management, not ${await chosen()}`);
+    await page.selectOption('dialog [name=kind]', 'SECTION'); await page.selectOption('dialog [name=parentId]', { label: await page.$$eval('dialog [name=parentId] option', (all) => all.find((o) => o.textContent.trim() === 'Production').textContent) }); if (!(await chosen()).startsWith('Production management')) throw new Error(`a section of Production: ${await chosen()}`);
+    await page.fill('dialog [name=code]', 'PD-NEW'); await page.fill('dialog [name=nameEn]', 'New section'); await page.fill('dialog [name=nameTh]', 'ส่วนงานใหม่'); await look('add'); await page.click('dialog [type=submit]'); await page.waitForSelector('.unit:has-text("New section")');
+    await unit('New section').getByRole('button', { name: 'Members' }).click(); await page.waitForSelector('dialog .pick'); await page.fill('dialog [type=search]', 'reader'); if (await page.locator('dialog .pick label:visible').count() !== 1) throw new Error('finding a name should leave one');
+    await page.check('dialog .pick label:visible input'); await look('members'); await page.click('dialog [type=submit]'); await page.waitForSelector('.unit:has-text("New section") .badge.ok');
+    await unit('New section').getByRole('button', { name: /profile/ }).click(); await page.waitForSelector('dialog #close'); await look('profile'); await page.uncheck('dialog [name=hasRegister]'); if (await page.isVisible('dialog [name=approverGroupId]')) throw new Error('no list, no approver');
+    await page.click('dialog #close'); await page.waitForSelector('dialog [name=closedOn]'); await look('close'); await page.locator('dialog').last().locator('[type=submit]').click(); await page.waitForSelector('.unit.closed:has-text("New section")'); if (await page.locator('dialog').count()) throw new Error('both dialogs should close');
+  }),
+  session('approvers', {}, async ({ page, look, signIn }) => {
+    await signIn('boss'); await page.waitForSelector('main h1'); await page.goto(`${base}/#approvers`); await page.waitForSelector('[data-members]'); await page.click('#add'); await page.fill('dialog [name=nameEn]', 'Office management'); await page.fill('dialog [name=nameTh]', 'กลุ่มบริหารสำนักงาน'); await look('add'); await page.click('dialog [type=submit]');
+    await page.waitForSelector('section:has-text("Office management")'); await page.locator('section', { hasText: 'Office management' }).locator('[data-members]').click(); await page.waitForSelector('dialog .pick'); await page.check('dialog .pick label:has-text("exec"), dialog .pick label:has-text("boss")'); await page.selectOption('dialog [name=primary]', { index: 1 }); await look('primary'); await page.click('dialog [type=submit]'); await page.waitForSelector('section:has-text("Office management") .badge.ok:has-text("Primary")'); if (!(await page.locator('section', { hasText: 'Office management' }).innerText()).includes('Delegate missing')) throw new Error('one person is not enough'); await look('members');
+  }),
+  session('library', { theme: 'light' }, async ({ page, look, signIn }) => {
+    await signIn('somchai'); await page.waitForSelector('main h1'); await page.goto(`${base}/#library`); await page.waitForSelector('tbody tr'); await page.selectOption('[name=type]', 'BASE_KPI'); await page.waitForFunction(() => ![...document.querySelectorAll('tbody tr')].some((r) => r.innerText.includes('Goal KPI'))); await look('filtered');
+    await page.click('#add'); await page.fill('dialog [name=nameEn]', 'Sample'); await page.waitForSelector('dialog .similar:visible li'); await page.fill('dialog [name=code]', 'NEW-1'); await page.fill('dialog [name=nameEn]', 'Sorting time'); await page.fill('dialog [name=nameTh]', 'เวลาคัดแยก'); await look('register'); if (await page.isVisible('dialog [name=goalFigure]')) throw new Error('a Base KPI has no company figure');
+    await page.click('dialog [type=submit]'); await page.waitForSelector('h1:has-text("Sorting time")'); await look('new-entry'); await page.click('#edit'); await page.fill('dialog [name=unit]', 'minutes'); await page.click('dialog [type=submit]'); await page.waitForSelector('dd:has-text("minutes")');
+    await page.goto(`${base}/#library`); await page.selectOption('[name=type]', ''); await page.fill('[name=q]', 'S-K1'); await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 1); await page.click('tbody a'); await page.waitForSelector('.trail'); await look('goal-kpi'); if (await page.$('#edit')) throw new Error('a Goal KPI is for the Strategy team');
+  }),
+  session('jd', { theme: 'light' }, async ({ page, look, signIn }) => {
+    await signIn('somchai'); await page.waitForSelector('main h1'); await page.goto(`${base}/#jd`); await page.click('.jd-team:has-text("TAP-C")'); await page.waitForSelector('.jd-item'); await look('team');
+    await page.click('[data-duty="0"]'); await look('work-point'); await page.fill('dialog [name=nameEn]', 'Changed work'); await page.click('dialog [type=submit]'); await page.waitForSelector('.duty-name:has-text("Changed work")');
+    await page.click('#add'); await page.fill('dialog [name=nameTh]', 'งานใหม่'); await page.check('dialog [name=roles][value="2"]'); await page.click('dialog [type=submit]'); await page.waitForSelector('.duty-name:has-text("งานใหม่")');
+    await page.click('[data-duty="2"]'); await page.click('dialog #remove'); await page.click('dialog #remove'); await page.waitForFunction(() => !document.querySelector('main').innerText.includes('งานใหม่'));
+    await page.click('#head'); await look('role'); await page.fill('dialog [name=r3Th]', 'ข้อบทบาทที่สาม'); await page.click('dialog [type=submit]'); await page.waitForSelector('.jd-item:has-text("ข้อบทบาทที่สาม")'); await page.click('.map-kpis a:has-text("B-K1")'); await page.waitForSelector('h2:has-text("Work it measures")'); await look('kpi');
+  }),
+  session('jd-phone', { width: 390, height: 844 }, async ({ page, look, signIn }) => {
+    await signIn('boss'); await page.waitForSelector('main h1'); await page.goto(`${base}/#jd`); await page.waitForSelector('.jd-team'); await look('teams'); await page.click('.jd-team:has-text("TAP-C")'); await page.waitForSelector('.jd-item'); if (await page.$('#add, #head, [data-duty]')) throw new Error('a reader can’t change a JD'); await look('team');
+  }),
+  // From draft to approved, then a revision that is approved on a phone.
+  session('approval', { theme: 'light' }, async ({ page, look, signIn }) => {
+    const leave = async (next) => { await page.click('#account'); await page.click('#logout'); await page.waitForSelector('[name=username]'); await signIn(next); await page.waitForSelector('main h1'); };
+    await signIn('somchai'); await page.waitForSelector('main h1'); await page.goto(`${base}/#library`); await page.click('#add'); for (const [n, v] of [['code', 'FLOW-1'], ['nameEn', 'Flow one'], ['nameTh', 'ตัวอย่างหนึ่ง'], ['definitionEn', 'd'], ['formulaEn', 'f'], ['unit', '%'], ['dataSourceEn', 's']]) await page.fill(`dialog [name=${n}]`, v);
+    await page.selectOption('dialog [name=direction]', 'HIGHER'); await page.selectOption('dialog [name=frequency]', 'MONTHLY'); await page.selectOption('dialog [name=groupId]', { index: 1 }); await page.click('dialog [type=submit]'); await page.waitForSelector('h1:has-text("Flow one")');
+    await page.click('[data-step=submit]'); await look('submit'); await page.click('dialog [type=submit]'); await page.waitForSelector('[data-step=take-back]'); if (await page.$('#edit')) throw new Error('locked while it waits'); await look('submitted');
+    await leave('md'); await page.goto(`${base}/#home`); await page.click('main a[href="#approvals"]'); await page.waitForSelector('.approval[data-part=decide]'); await page.check('li:has-text("FLOW-1") input'); await look('waiting'); await page.click('[data-send=approve]'); await page.click('dialog [type=submit]'); await page.waitForFunction(() => !document.querySelector('main').innerText.includes('FLOW-1'));
+    await leave('somchai'); await page.goto(`${base}/#library`); await page.fill('[name=q]', 'FLOW-1'); await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 1); await page.click('tbody a'); await page.click('[data-step=revise]'); await page.waitForSelector('.changes'); await page.click('#edit'); await page.fill('dialog [name=formulaEn]', 'g'); await page.click('dialog [type=submit]'); await page.waitForSelector('.changes .now:has-text("g")'); await look('revision');
+    await page.click('[data-step=submit]'); await page.fill('dialog [name=comment]', 'Better formula'); await page.click('dialog [type=submit]'); await page.waitForSelector('[data-step=take-back]'); await page.click('.notice a'); await page.waitForSelector('.versions'); await look('live');
+    await leave('md'); await page.setViewportSize({ width: 390, height: 844 }); await page.goto(`${base}/#approvals`); await page.waitForSelector('.approval'); await look('phone-list'); await page.click('.approval a:has-text("FLOW-1")'); await page.waitForSelector('[data-step=return]'); await look('phone-decide'); await page.click('[data-step=approve]'); await page.click('dialog [type=submit]'); await page.waitForSelector('.badge.ok:has-text("Version 2")');
+  }),
+  session('library-phone', { width: 390, height: 844 }, async ({ page, look, signIn }) => {
+    await signIn('boss'); await page.waitForSelector('main h1'); await page.goto(`${base}/#library`); await page.waitForSelector('tbody tr'); await look('list'); await page.click('#add'); await page.selectOption('dialog [name=type]', 'STRATEGY'); if (await page.isVisible('dialog [name=formulaEn]')) throw new Error('a strategy has no formula'); await look('register'); await page.click('dialog [data-close]'); await page.goto(`${base}/#strategy`); await page.waitForSelector('.map-strategy .badge.warn'); await look('map');
+  }),
+  session('reader', { theme: 'light' }, async ({ page, look, signIn }) => {
+    await signIn('reader'); await page.waitForSelector('.ticks'); await look('home'); await page.goto(`${base}/#org`); await page.waitForSelector('.org-box'); if (await page.locator('.org-box').count() !== 36) throw new Error('the chart should show 36 units'); if (await page.$$eval('.org-box', (all) => all.some((b) => b.scrollWidth > b.clientWidth + 1))) throw new Error('text is cut off in a box'); await page.click('.org-box:has-text("TAP-C")'); await page.waitForSelector('dialog .org-person:has-text("สมหญิง")'); await look('org-people'); if (await page.$('.org-checks, .org .late, .org-person .late, .from')) throw new Error('checks are for administrators'); await page.click('dialog [data-close]'); await look('org'); for (const id of ['library', 'teams', 'approvers']) { await page.goto(`${base}/#${id}`); await page.waitForSelector('main .card, main .table'); if (await page.$('#add, [data-members], [data-edit]')) throw new Error('a reader should see no edit buttons'); }
+  }),
+  session('teams-phone', { width: 390, height: 844, theme: 'light' }, async ({ page, look, signIn }) => {
+    await signIn('boss'); await page.waitForSelector('main h1'); await page.goto(`${base}/#teams`); await page.waitForSelector('[data-edit]'); await page.locator('[data-edit]').nth(3).click(); await page.waitForSelector('dialog'); await look('profile'); await page.click('dialog [data-close]'); await page.locator('[data-members]').first().click(); await page.waitForSelector('dialog .pick'); await look('members');
+  }),
+  session('wrong', {}, async ({ page, signIn, look }) => { await signIn('boss', 'nope'); await page.waitForFunction(() => document.querySelector('.error').textContent); await look('refused'); }),
+]);
+await browser.close(); server.close(); server.closeAllConnections(); await pool.end();
+console.log(`${screens} screens checked, ${problems.length} problem(s)`); for (const p of new Set(problems)) console.log(' -', p);
+process.exitCode = problems.length ? 1 : 0;

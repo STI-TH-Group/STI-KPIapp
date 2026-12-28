@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "STI K · KPI",
+  "short_name": "STI K",
+  "description": "KPI app of STI Precision · ระบบติดตาม KPI",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#1B2D5B",
+  "background_color": "#12203F",
+  "icons": [
+    { "src": "/brand/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/brand/favicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

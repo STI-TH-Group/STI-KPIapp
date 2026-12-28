@@ -1,0 +1,33 @@
+{
+  "name": "sti-kpi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "STI K: KPI app for STI Precision",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js",
+    "db:local": "node scripts/local-db.js",
+    "db:migrate": "node --env-file=.env scripts/migrate.js",
+    "load:people": "node --env-file=.env scripts/load-people.js",
+    "import:library": "node --env-file=.env scripts/import-library.js",
+    "docs:dictionary": "node --env-file=.env scripts/data-dictionary.js",
+    "create-admin": "node --env-file=.env scripts/create-admin.js",
+    "test": "node --env-file=.env --test \"test/*.test.js\"",
+    "test:ui": "node --env-file=.env scripts/ui-check.js"
+  },
+  "dependencies": {
+    "@fontsource/open-sans": "^5.3.1",
+    "@fontsource/rajdhani": "^5.3.1",
+    "@fontsource/sarabun": "^5.3.1",
+    "bootstrap-icons": "^1.13.2",
+    "express": "^5.3.0",
+    "mysql2": "^3.27.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

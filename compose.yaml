@@ -1,0 +1,19 @@
+# Settings live beside this file on the server: app.env and migrate.env (never in Git).
+services:
+  app:
+    image: sti-k:${STIK_VERSION:?set STIK_VERSION}
+    container_name: sti-k-app
+    restart: unless-stopped
+    init: true
+    env_file: app.env
+    ports: ["${STIK_PORT:?set STIK_PORT}:3000"]
+    mem_limit: 512m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+  migrate:
+    image: sti-k:${STIK_VERSION:?set STIK_VERSION}
+    profiles: [tools]
+    env_file: migrate.env
+    command: ["node", "scripts/migrate.js"]

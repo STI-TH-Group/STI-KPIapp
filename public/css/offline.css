@@ -1,0 +1,4 @@
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #12203F; color: #E5EAF2; font: 16px/1.6 'Open Sans', 'Sarabun', system-ui, sans-serif; }
+h1 { font-size: 24px; color: #fff; }
+a { margin-top: 10px; padding: 12px 24px; border-radius: 11px; background: #00704F; color: #fff; font-weight: 600; text-decoration: none; }

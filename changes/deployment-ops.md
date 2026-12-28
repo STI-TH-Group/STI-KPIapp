@@ -7,6 +7,8 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.28, on the STI-C stack.
+
 ### Identity
 - **STI KPI** (product mark STI K), code name `STI.Kpi.*`. A **Tier 1 (Core)** standalone intranet app at `http://sti-apps:8080/kpi`.
 - Governed by **STI-STD-2026-001**, STI Application Development Standard (27 Aug 2026). Where the TDD and the standard disagree, the standard wins.
@@ -70,8 +72,30 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 - [ ] Decision requested: adopt the standard's stack in place of the plan's technology section
 - [ ] Decision requested: allocate ports 5230 / 5330 and the `/kpi` gateway route
 - [ ] Business: who builds it, and who owns the process
+- [ ] **(On hold, blocks database work)** Infra: decide where `sti_kpi` lives. It is on the ERP server with production ERP `pps2`; design says MySQL 8. Either move it to a MySQL 8 server or record an agreed exception (nightly backup, load isolation, upgrade plan)
 
 ## Log
+
+### 2026-12-28: Docker image and local database
+- **What:** Dockerfile and compose file as STI-C; `npm run db:local` starts MySQL 8.4 on the developer's computer only.
+- **Why:** KPI runs beside STI-C in its own container. Not installed on any server yet.
+- **Files:** `Dockerfile`, `compose.yaml`, `.env.example`, `scripts/local-db.js`
+- **Impact:** `STIK_PORT` must be set when it is installed. The hold of 26 November concerned the ERP server and is not affected.
+- **Ref:** [database.md](database.md), TDD section 3
+
+### 2026-11-26: KPI app on hold pending the database server decision
+- **What:** Work that depends on `sti_kpi` is on hold from the 2026-11-13 check until infra decides whether it moves off the ERP server to a MySQL 8 server or stays under an agreed exception.
+- **Why:** The design expects MySQL 8 and a KPI-owned database; the build shares the end-of-life server with production ERP `pps2`.
+- **Files:** `changes/deployment-ops.md`, `changes/database.md`
+- **Impact:** Infra team to decide; record the decision here to lift the hold.
+- **Ref:** [database.md](database.md) 2026-11-26 entry; 2026-11-13 entry below
+
+### 2026-11-13: `sti_kpi` found on the production ERP server
+- **What:** The DW team built `sti_kpi` on the ERP server, an older MySQL version, the same server as production ERP `pps2` and `pps2_data_wh`. Server default charset is `utf8` / `utf8_general_ci` (the schema overrides it with `utf8mb4_unicode_ci`); time zone is the system zone (SE Asia Standard Time).
+- **Why:** Design (TDD v0.5) expects MySQL 8 and a KPI-owned database. MySQL 5.7 is end-of-life, and KPI load and maintenance would share the live ERP server.
+- **Files:** `changes/deployment-ops.md`
+- **Impact:** Raise with the infra team before go-live. If it stays, confirm `sti_kpi` is in the nightly backup and the `/api/health` `database` check targets this host.
+- **Ref:** [database.md](database.md) and [auth-security.md](auth-security.md) 2026-11-13 entries; TDD v0.5 section 3
 
 ### 2026-11-12: Design baseline recorded from TDD v0.5
 - **What:** Recorded the deployment design: hosting, gateway, config on both sides, network, build, NFRs, roadmap.
