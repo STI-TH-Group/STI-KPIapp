@@ -18,17 +18,19 @@ import { usersPage } from './users.js';
 const root = document.getElementById('app');
 const collapseKey = 'sti-k-collapsed';
 const PAGES = [
-  // The months: what a team plans, reaches and gets approved.
-  { group: 'KPI · งาน KPI รายเดือน' },
-  { id: 'home', icon: 'bi-speedometer2', en: 'My team KPIs', th: 'KPI ทีมของฉัน', short: 'My KPIs', render: homePage },
+  // Looking: where a team and the company stand.
+  { group: 'Overview · ภาพรวม' },
+  { id: 'home', icon: 'bi-speedometer2', en: 'My team', th: 'ทีมของฉัน', render: homePage },
   { id: 'board', icon: 'bi-building', en: 'Company board', th: 'ภาพรวมบริษัท', bottom: false, render: boardPage },
-  { id: 'lists', icon: 'bi-calendar3', en: 'Monthly KPIs', th: 'KPI รายเดือน', short: 'Monthly', render: listsPage },
+  // Doing, in the order it happens: plan, enter results, approve.
+  { group: 'Monthly work · งานประจำเดือน' },
+  { id: 'lists', icon: 'bi-calendar3', en: 'KPI plan', th: 'แผน KPI รายเดือน', short: 'Plan', render: listsPage },
   { id: 'results', icon: 'bi-graph-up-arrow', en: 'Results', th: 'ผลลัพธ์', render: resultsPage },
   { id: 'approvals', icon: 'bi-check2-square', en: 'Approvals', th: 'ส่งและอนุมัติ', perm: 'revisions', render: approvalsPage },
   // Where the KPIs come from.
   { group: 'KPI library · คลัง KPI' },
-  { id: 'library', icon: 'bi-collection', en: 'KPI library', th: 'คลัง KPI', short: 'Library', render: libraryPage },
   { id: 'strategy', icon: 'bi-signpost-split', en: 'Strategy map', th: 'ผังกลยุทธ์', bottom: false, render: strategyPage },
+  { id: 'library', icon: 'bi-collection', en: 'KPI library', th: 'คลัง KPI', short: 'Library', render: libraryPage },
   // Who is who.
   { group: 'Organisation · องค์กร' },
   { id: 'org', icon: 'bi-diagram-2', en: 'Org chart', th: 'ผังองค์กร', bottom: false, render: orgPage },

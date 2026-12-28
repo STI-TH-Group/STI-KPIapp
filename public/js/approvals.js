@@ -45,8 +45,9 @@ export function changesCard(rows) {
   return `<section class="card changes"><h2>What changes · สิ่งที่เปลี่ยน <small>${changed.length}</small></h2>${changed.length ? `<dl>${changed.map(([label, a, b]) => `<div><dt>${esc(label)}</dt><dd>${text(a, 'was')}${text(b, 'now')}</dd></div>`).join('')}</dl>` : '<p class="sub">Nothing yet · ยังไม่มี</p>'}</section>`;
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; // lists.js imports this file
 export async function approvalsPage(main, me) {
-  const rows = await api('/revisions'), reload = () => approvalsPage(main, me), key = (r) => `${r.kind}-${r.id}`, find = new Map(rows.map((r) => [key(r), r]));
+  const [rows, results] = await Promise.all([api('/revisions'), me.approverGroups.length ? api('/results/waiting') : []]), reload = () => approvalsPage(main, me), key = (r) => `${r.kind}-${r.id}`, find = new Map(rows.map((r) => [key(r), r]));
   const parts = [
     ['decide', 'Waiting for your approval', 'รอคุณอนุมัติ', rows.filter((r) => r.canDecide), 'Nothing is waiting for you · ไม่มีรายการรออนุมัติ', me.approverGroups.length > 0],
     ['waiting', 'Submitted, waiting for approval', 'ส่งแล้ว รออนุมัติ', rows.filter((r) => r.status === 'SUBMITTED' && !r.canDecide), '', false],
@@ -61,6 +62,7 @@ export async function approvalsPage(main, me) {
     return `<details class="card approval" data-part="${part}" ${part === 'decide' ? 'open' : ''}><summary><b>${esc(r.unitEn ?? 'Strategy team')}</b> <span class="th">${esc(r.unitTh ?? 'ทีมกลยุทธ์')}</span> <span class="badge">${list.length}</span>${part === 'drafts' ? `<small>${ready} ready to submit · พร้อมส่ง ${ready}</small>` : ''}</summary>
       ${can ? '<label class="all"><input type="checkbox" data-all> Choose all · เลือกทั้งหมด</label>' : ''}<ul class="plain">${list.map((x) => item(part, x)).join('')}</ul>${can ? `<div class="buttons">${BUTTONS[part].map(([k, t, c]) => `<button class="btn ${c}" data-send="${k}" disabled>${t}</button>`).join('')}</div>` : ''}</details>`; };
   main.innerHTML = `<div class="head"><div><h1>Approvals</h1><p class="sub">A new version goes live when it is approved: KPIs and JDs by Management, monthly lists by the team’s approver group. · <span class="th">ฉบับใหม่มีผลเมื่ออนุมัติแล้ว KPI และ JD โดยผู้บริหาร รายการรายเดือนโดยกลุ่มผู้อนุมัติของทีม</span></p></div></div>
+    ${results.length ? `<h2 class="part">Results to confirm · <span class="th">ผลลัพธ์ที่รอคุณยืนยัน</span> <small>${results.length}</small></h2><section class="card to-confirm"><ul class="plain">${results.map((r) => `<li><a href="#results/${r.unitId}/${r.year}/${r.month}"><b>${esc(r.nameEn)}</b> ${MONTHS[r.month - 1]} ${r.year}</a>${r.nameTh === r.nameEn ? '' : ` <small class="th">${esc(r.nameTh)}</small>`}</li>`).join('')}</ul></section>` : ''}
     ${parts.filter(([, , , list, , always]) => list.length || always).map(([part, en, th, list, none]) => `<h2 class="part">${en} · <span class="th">${th}</span> <small>${list.length}</small></h2>${list.length ? [...Map.groupBy(list, (r) => r.unitId ?? 0).values()].map((l) => team(part, l)).join('') : `<p class="sub">${none}</p>`}`).join('') || empty('bi-check2-circle', 'Nothing to do', 'ไม่มีรายการ')}`;
   main.querySelectorAll('.approval').forEach((box) => {
     const picks = [...box.querySelectorAll('li input:not(:disabled)')], all = box.querySelector('[data-all]'), chosen = () => picks.filter((p) => p.checked).map((p) => find.get(p.value));

@@ -1,6 +1,6 @@
 {
   "name": "sti-kpi",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "STI K: KPI app for STI Precision",
   "type": "module",

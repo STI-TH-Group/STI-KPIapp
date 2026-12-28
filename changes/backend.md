@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.33, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.34, on the STI-C stack.
 
 ### Stack and role
 - ASP.NET Core on **.NET 10**, built from `templates/tier1-core-dotnet`. Hosted on IIS (App Pool `STI.Kpi`, port **5230**, `PathBase = /kpi`).

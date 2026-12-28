@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.33, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.34, on the STI-C stack.
 
 ### Stack and role
 - **React 19 + Vite + TypeScript + Tailwind 4**. `npm run dev` on port **5330**, proxying `/api` to 5230.
@@ -66,6 +66,18 @@ The prototype is vanilla JS in one file. It is the reference for screens and wor
 - [ ] Assignment picker: no staff search is available to KPI yet, so admins may have to type usernames (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-28: Menu by function
+- **What:** Overview (My team, Company board), Monthly work (KPI plan, Results, Approvals), KPI library (Strategy map, KPI library), Organisation, System. Monthly KPIs is now called KPI plan. Results to confirm are also on the Approvals page.
+- **Why:** The KPI group mixed pages for looking with pages for working.
+- **Files:** `public/js/{main,home,lists,results,approvals}.js`, `src/routes/revisions.js`
+- **Impact:** Addresses of the pages stay the same.
+
+### 2026-12-28: My team is the board of the own team
+- **What:** Laid out like the Company board: score, results entered, failed KPIs, the month before, KPIs at each level, score by month, failed KPIs and every KPI with its result. A KPI without a result shows the month before, named. People in several teams choose one from a list. What a person may do is folded below.
+- **Why:** Members should see where their team stands; people are usually in one team.
+- **Files:** `public/js/{home,board}.js`, `public/css/app.css`, `src/routes/lists.js`
+- **Impact:** None.
 
 ### 2026-12-28: Company board and clearer level colours
 - **What:** New page: four key figures, average score by month, failed KPIs (repeated ones first) and every team by department with its KPIs at each level. The four level colours are the same everywhere and easier to tell apart.
