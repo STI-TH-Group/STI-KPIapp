@@ -9,7 +9,7 @@ import { readMonths, resultsMissing, summaryOf } from '../results.js';
 
 const refuse = (message, code) => { throw new ApiError(400, message, code); };
 const forbidden = () => new ApiError(403, 'You don’t have the right to do this · คุณไม่มีสิทธิ์ทำรายการนี้', 'ROLE');
-const UNITS = `SELECT u.id, u.code, u.name_en AS nameEn, u.name_th AS nameTh, p.kind_code AS kind, p.approver_group_id AS approverGroupId, g.name_en AS approverEn, g.name_th AS approverTh
+const UNITS = `SELECT u.id, u.code, u.name_en AS nameEn, u.name_th AS nameTh, p.kind_code AS kind, p.parent_unit_id AS parentId, p.approver_group_id AS approverGroupId, g.name_en AS approverEn, g.name_th AS approverTh
   FROM org_placement p JOIN org_revision r ON r.id = p.revision_id AND r.status_code = 'APPROVED' JOIN org_unit u ON u.id = p.unit_id LEFT JOIN approver_group g ON g.id = p.approver_group_id WHERE u.has_register = 1 AND (u.closed_on IS NULL OR u.closed_on > CURDATE())`;
 // A running month is for the team, its management and those who approve. A closed one is for everyone.
 const follows = (user, unit) => user.teams.some((t) => t.id === unit.id) || canLogResults(user, unit.id) || canApproveList(user, unit) || can(user, 'approveRevisions');
@@ -25,6 +25,25 @@ export function resultsRouter(pool) {
     const step = (n) => { const m = at.month - 1 + n, to = { year: at.year + Math.floor(m / 12), month: ((m + 12) % 12) + 1 }; return years.includes(to.year) ? to : null; };
     const [units] = await pool.query(`${UNITS} ORDER BY p.sort_order, u.id`), months = await readMonths(pool, units.map((u) => u.id), at.year, at.month);
     ok(res, { ...at, now, before: step(-1), after: step(1), units: units.map((u) => { const m = months.get(u.id), open = m && (m.status === 'CLOSED' || follows(req.user, u)); return { id: u.id, nameEn: u.nameEn, nameTh: u.nameTh, kind: u.kind, approverEn: u.approverEn, approverTh: u.approverTh, mine: follows(req.user, u), planned: Boolean(m), month: open ? summaryOf(m) : null }; }) });
+  });
+  // The whole company in one month. Without a month: the last one that is over. Figures of a month that isn't closed only for those who follow the team.
+  router.get('/board', async (req, res) => {
+    const now = nowOf(req), years = yearsOpen(now), past = now.month === 1 ? { year: now.year - 1, month: 12 } : { year: now.year, month: now.month - 1 }, at = req.query.year ? monthOf(req.query.year, req.query.month, now) : years.includes(past.year) ? past : years.includes(now.year) ? { year: now.year, month: now.month } : { year: years[0], month: 1 };
+    const move = (n) => { const m = at.month - 1 + n; return { year: at.year + Math.floor(m / 12), month: ((m + 12) % 12) + 1 }; }, step = (n) => { const to = move(n); return years.includes(to.year) ? to : null; }, prior = move(-1);
+    const [[units], [tree]] = await Promise.all([pool.query(`${UNITS} ORDER BY p.sort_order, u.id`), pool.query("SELECT u.id, u.name_en AS nameEn, u.name_th AS nameTh, p.parent_unit_id AS parentId, p.kind_code AS kind FROM org_placement p JOIN org_revision r ON r.id = p.revision_id AND r.status_code = 'APPROVED' JOIN org_unit u ON u.id = p.unit_id")]);
+    const ids = units.map((u) => u.id), [months, before] = await Promise.all([readMonths(pool, ids, at.year, at.month), readMonths(pool, ids, prior.year, prior.month)]), node = new Map(tree.map((u) => [u.id, u]));
+    const [closed] = ids.length ? await pool.query("SELECT month_no AS month, AVG(score) AS average, COUNT(score) AS teams FROM kpi_month WHERE status_code = 'CLOSED' AND year_no = ? AND unit_id IN (?) GROUP BY month_no HAVING COUNT(score) > 0 ORDER BY month_no", [at.year, ids]) : [[]];
+    const [plans] = ids.length ? await pool.query("SELECT i.month_no AS month, COUNT(DISTINCT r.unit_id) AS planned FROM kpi_list_item i JOIN kpi_list v ON v.id = i.list_id AND v.status_code = 'APPROVED' JOIN kpi_register r ON r.id = v.register_id WHERE r.year_no = ? AND r.unit_id IN (?) GROUP BY i.month_no", [at.year, ids]) : [[]];
+    const topOf = (id) => { let u = node.get(id); while (u && node.get(u.parentId) && node.get(u.parentId).kind !== 'COMPANY') u = node.get(u.parentId); return u; }, sees = (u, m) => m && (m.status === 'CLOSED' || follows(req.user, u)), failedIn = (m) => m.items.filter((i) => i.due && i.score?.level === 'FAIL');
+    const failed = [], list = units.map((u) => {
+      const m = months.get(u.id), p = before.get(u.id), open = sees(u, m), s = open ? summaryOf(m) : null, top = topOf(u.id), earlier = new Set(sees(u, p) ? failedIn(p).map((i) => i.libraryId) : []);
+      if (open) for (const { history, listId, ...i } of failedIn(m)) failed.push({ ...i, unitId: u.id, unitEn: u.nameEn, unitTh: u.nameTh, again: earlier.has(i.libraryId) });
+      return { id: u.id, nameEn: u.nameEn, nameTh: u.nameTh, group: top.id, groupEn: top.nameEn, groupTh: top.nameTh, planned: Boolean(m), status: s?.status ?? null, score: s?.score ?? null, levels: s?.levels ?? null, entered: s?.entered ?? null, due: s?.due ?? null, before: p?.status === 'CLOSED' ? p.score : null };
+    });
+    const done = [...months.values()].filter((m) => m.status === 'CLOSED'), scores = done.map((m) => m.score).filter((v) => v !== null);
+    // Repeated failures first, then the heaviest.
+    failed.sort((a, b) => b.again - a.again || b.weight - a.weight);
+    ok(res, { ...at, now, before: step(-1), after: step(1), started: ago(at, now) >= 0, over: ago(at, now) >= 1, follows: units.every((u) => follows(req.user, u)), company: { planned: months.size, closed: done.length, average: scores.length ? scores.reduce((n, v) => n + v, 0) / scores.length : null, counted: list.reduce((n, u) => n + (u.entered ?? 0), 0) }, trend: closed.map((t) => ({ month: t.month, average: Number(t.average), teams: t.teams, planned: plans.find((x) => x.month === t.month)?.planned ?? t.teams })), failed, units: list });
   });
   // Months waiting for the person who asks.
   router.get('/results/waiting', async (req, res) => {

@@ -71,7 +71,7 @@ const everyPage = (user, count) => async ({ page, look, signIn }) => {
 };
 await Promise.all([
   session('admin', {}, async (s) => {
-    await everyPage('boss', 12)(s); await s.page.click('.menu a[href="#users"]'); await s.page.waitForSelector('main h1:has-text("Users")'); await s.page.waitForSelector('tr:has-text("newbie"):has-text("New password due")'); if (await s.page.$('tr:has-text("guest"):has-text("New password due")')) throw new Error('an invited person needs no password'); await s.look('users-status');
+    await everyPage('boss', 13)(s); await s.page.click('.menu a[href="#users"]'); await s.page.waitForSelector('main h1:has-text("Users")'); await s.page.waitForSelector('tr:has-text("newbie"):has-text("New password due")'); if (await s.page.$('tr:has-text("guest"):has-text("New password due")')) throw new Error('an invited person needs no password'); await s.look('users-status');
     const { page, look, signIn } = s;
     await page.click('#add'); await page.fill('dialog [name=username]', 'malee'); await page.fill('dialog [name=fullName]', 'มาลี ทดสอบ'); await look('add-user');
     await page.click('dialog [type=submit]'); const password = await page.innerText('.secret'); await page.click('dialog [data-close]');
@@ -85,14 +85,14 @@ await Promise.all([
     await page.fill('[name=current]', password); await page.fill('[name=next]', PASSWORD); await page.fill('[name=again]', PASSWORD); await page.click('[type=submit]');
     await page.waitForSelector('main h1');
   }),
-  session('sales', { theme: 'light' }, everyPage('somchai', 10)),
+  session('sales', { theme: 'light' }, everyPage('somchai', 11)),
   session('light', { theme: 'light' }, async (s) => {
-    await everyPage('boss', 12)(s); await s.page.click('#account'); await s.look('account'); await s.page.keyboard.press('Escape');
+    await everyPage('boss', 13)(s); await s.page.click('#account'); await s.look('account'); await s.page.keyboard.press('Escape');
     await s.page.click('#theme'); await s.page.reload(); await s.page.waitForSelector('main h1');
     if (await s.page.evaluate(() => document.documentElement.dataset.theme) !== 'dark') throw new Error('the chosen theme should be kept');
   }),
-  session('light-phone', { width: 390, height: 844, theme: 'light' }, everyPage('somchai', 10)),
-  session('phone', { width: 390, height: 844 }, async (s) => { await everyPage('boss', 12)(s); await s.page.click('#account'); await s.look('account'); await s.page.mouse.click(4, 600); if (await s.page.isVisible('#logout')) throw new Error('a click elsewhere should close the menu'); await s.page.click('#toggle'); await s.look('menu'); await s.page.mouse.click(380, 600);
+  session('light-phone', { width: 390, height: 844, theme: 'light' }, everyPage('somchai', 11)),
+  session('phone', { width: 390, height: 844 }, async (s) => { await everyPage('boss', 13)(s); await s.page.click('#account'); await s.look('account'); await s.page.mouse.click(4, 600); if (await s.page.isVisible('#logout')) throw new Error('a click elsewhere should close the menu'); await s.page.click('#toggle'); await s.look('menu'); await s.page.mouse.click(380, 600);
     for (const id of ['approvals', 'lists', 'library', 'home']) { await s.page.click(`.bottombar a[href="#${id}"]`); await s.page.waitForSelector(`.bottombar a.on[href="#${id}"]`); }
     if (await s.page.$$eval('.bottombar a', (all) => all.some((a) => a.scrollWidth > a.clientWidth))) throw new Error('a name in the bottom bar is cut off');
     await s.page.goto(`${base}/#teams`); await s.page.waitForSelector('.unit'); await s.page.evaluate(() => scrollTo(0, document.body.scrollHeight)); if (await s.page.evaluate(() => document.querySelector('.note-below').getBoundingClientRect().bottom > document.querySelector('.bottombar').getBoundingClientRect().top)) throw new Error('the bottom bar covers the end of the page'); await s.look('page-end');
@@ -165,6 +165,8 @@ await Promise.all([
     await page.click('tr:has-text("S-K1") [data-log]'); await page.fill('dialog [name=comment]', 'New mould being set up'); await page.click('dialog [type=submit]'); await page.waitForSelector('[data-step=submit]:enabled'); await page.click('.results details summary'); await look('entered'); await page.setViewportSize({ width: 390, height: 844 }); await look('phone'); await page.click('[data-log]'); await look('phone-form'); await page.click('dialog [data-close]'); await page.setViewportSize({ width: 1366, height: 800 }); await page.click('[data-step=submit]'); await page.waitForSelector('[data-step=take-back]');
     await enter('second'); await page.click('.notice a:has-text("Jan 2027")'); await page.waitForSelector('[data-step=confirm]'); await look('decide'); await page.click('[data-step=confirm]'); await page.waitForSelector('.badge.ok:has-text("Closed")'); await page.waitForSelector('.score:has-text("70")'); await look('closed');
     await enter('reader'); await open(); await page.waitForSelector('tr:has-text("70")'); await look('reader');
+    await page.click('.menu a[href="#board"]'); await page.waitForSelector('.trend .column'); if (!(await page.innerText('.month-bar h2')).includes('Jan 2027')) throw new Error('the board opens on the last month that is over'); await page.waitForSelector('.tile:has-text("1 / 1")'); await page.waitForSelector('.levels .partial'); await look('board'); await page.focus('.trend .hit'); await page.waitForSelector('.tip:has-text("70")'); await look('board-tip'); await page.click('[data-to] >> nth=1'); await page.waitForSelector('.month-bar h2:has-text("Feb 2027")'); if (await page.$('.levels')) throw new Error('others don’t see an open month'); await look('board-running');
+    await page.setViewportSize({ width: 390, height: 844 }); await page.click('[data-to] >> nth=0'); await page.waitForSelector('.levels'); await look('board-phone');
   }),
   // From draft to approved, then a revision that is approved on a phone.
   session('approval', { theme: 'light' }, async ({ page, look, signIn }) => {

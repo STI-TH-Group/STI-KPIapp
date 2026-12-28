@@ -1,5 +1,6 @@
 import { approvalsPage } from './approvals.js';
 import { approversPage } from './approvers.js';
+import { boardPage } from './board.js';
 import { firstPasswordPage, noAccountPage, passwordDialog, signInPage } from './account.js';
 import { feedbackDialog, feedbackPage } from './feedback.js';
 import { homePage } from './home.js';
@@ -20,6 +21,7 @@ const PAGES = [
   // The months: what a team plans, reaches and gets approved.
   { group: 'KPI · งาน KPI รายเดือน' },
   { id: 'home', icon: 'bi-speedometer2', en: 'My team KPIs', th: 'KPI ทีมของฉัน', short: 'My KPIs', render: homePage },
+  { id: 'board', icon: 'bi-building', en: 'Company board', th: 'ภาพรวมบริษัท', bottom: false, render: boardPage },
   { id: 'lists', icon: 'bi-calendar3', en: 'Monthly KPIs', th: 'KPI รายเดือน', short: 'Monthly', render: listsPage },
   { id: 'results', icon: 'bi-graph-up-arrow', en: 'Results', th: 'ผลลัพธ์', render: resultsPage },
   { id: 'approvals', icon: 'bi-check2-square', en: 'Approvals', th: 'ส่งและอนุมัติ', perm: 'revisions', render: approvalsPage },

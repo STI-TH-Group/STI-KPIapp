@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.32, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.33, on the STI-C stack.
 
 ### Stack and role
 - ASP.NET Core on **.NET 10**, built from `templates/tier1-core-dotnet`. Hosted on IIS (App Pool `STI.Kpi`, port **5230**, `PathBase = /kpi`).
@@ -99,6 +99,12 @@ This class holds the rules. `scoring.ts` mirrors them only for instant feedback 
 - [ ] Map AD roles by group DN or SID in `KpiPolicies.cs` (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-28: Company board
+- **What:** `GET /api/board`: score, levels and failed KPIs of every team in one month, and the average per month of the year. Opens on the last month that is over.
+- **Why:** Management had to read results team by team.
+- **Files:** `src/routes/results.js`, `test/app.test.js`
+- **Impact:** Figures of a month that isn't closed go only to those who follow the team.
 
 ### 2026-12-28: Monthly results
 - **What:** `/api/results` (all teams in a month), `/api/results/:unit/:year/:month`, enter a figure, submit, take back, return, confirm, reopen; `/api/months/mine` for the teams someone is in. Levels and score are worked out in `src/scoring.js`. `TRY_DATE` lets a developer's computer pretend it is another day. `TRY_FIRST_YEAR` opens an earlier year there for test data.

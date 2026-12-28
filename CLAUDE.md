@@ -5,7 +5,7 @@ Guidance for Claude Code and contributors working in the **STI KPI App** reposit
 ## What this repository is
 
 The STI KPI App (product mark **STI K**): org units, KPI lists with versions and approval, later results, org chart and
-team JD. The design is `Doc/STI_KPI_App_TDD.html` (EN-TH, v0.32; read it before changing anything). The clickable mock-up
+team JD. The design is `Doc/STI_KPI_App_TDD.html` (EN-TH, v0.33; read it before changing anything). The clickable mock-up
 `Doc/STI_KPI_App_Prototype.html` is older and only a reference for wording.
 
 - **Stack: the same as STI-C** (repo `STI-CRM`): Node 24, Express 5, `mysql2` with hand-written SQL, MySQL 8.4, plain
