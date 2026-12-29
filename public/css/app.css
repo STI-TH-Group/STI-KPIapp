@@ -153,6 +153,7 @@ dialog h2 { margin-bottom: 14px; }
 .form textarea { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; color: var(--ink); font: inherit; font-weight: 400; resize: vertical; }
 .form.two { grid-template-columns: 1fr 1fr; } .form .wide { grid-column: 1 / -1; } .form.two .check { align-self: end; padding-bottom: 10px; }
 dialog.large { width: min(720px, calc(100vw - 24px)); }
+dialog.map-popup { width: min(1200px, calc(100vw - 24px)); padding-top: 0; } .popup-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -22px 12px; padding: 14px 22px 12px; background: var(--surface); border-bottom: 1px solid var(--line); } .popup-head h2 { margin: 0; }
 .badge.info { color: var(--t-cyan); background: var(--tint-c); }
 .tools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .search { display: flex; align-items: center; gap: 9px; flex: 0 1 330px; background: var(--field); border: 1px solid var(--line); border-radius: 11px; padding: 0 11px; } .search i { color: var(--t-cyan); }
@@ -207,6 +208,7 @@ a.tile { cursor: pointer; } div.tile:hover { border-color: var(--line); } .kind 
   .menu-open .side { --glass: rgba(27,45,91,.90); transform: none; visibility: visible; box-shadow: 0 0 0 100vmax rgba(5,10,20,.5); }
   .topbar { padding: 0 10px; gap: 4px; } .topbar .chip, .account-btn span, .account-btn .bi-chevron-down { display: none; }
   .crumb { font-size: 12.5px; }
+  dialog.map-popup { padding: 0 12px 14px; } .popup-head { margin: 0 -12px 12px; padding: 12px; }
   .mobile-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px; }
   .mobile-brand img { height: 18px; } .mobile-brand .divider { height: 18px; }
   main { padding: 16px 0 calc(92px + var(--sb)); }
@@ -333,3 +335,4 @@ a.btn, td a, td .link { text-decoration: none; } td a:hover, td .link:hover { te
   .todo li { flex-wrap: wrap; } .todo li > span { flex-basis: 70%; } .todo .btn { width: 100%; } .lang button { padding: 6px 7px; } }
 .map-vision { margin-bottom: 14px; border-top: 3px solid var(--green); } .map-vision p { margin: 4px 0 0; } .map-vision .lead { font-size: 17px; font-weight: 600; color: var(--heading); } .map-vision ul { margin-top: 12px; }
 .map-direction { margin-bottom: 14px; } .map-direction ol, .map-direction ul { display: grid; gap: 10px; margin: 0; } .map-direction ol { padding-left: 22px; } .map-direction p { margin: 2px 0 0; } @media (min-width: 1000px) { .map-direction { grid-template-columns: repeat(2, minmax(0, 1fr)); } .map-direction ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .crumb { display: none; } .mobile-brand { margin-right: auto; } }

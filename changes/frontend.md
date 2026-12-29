@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.35, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.36, on the STI-C stack.
 
 ### Stack and role
 - **React 19 + Vite + TypeScript + Tailwind 4**. `npm run dev` on port **5330**, proxying `/api` to 5230.
@@ -66,6 +66,12 @@ The prototype is vanilla JS in one file. It is the reference for screens and wor
 - [ ] Assignment picker: no staff search is available to KPI yet, so admins may have to type usernames (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-29: Strategy map from any page
+- **What:** A button in the top bar, and the menu entry, open the strategy map as a popup over the current page. `#strategy` still opens it as a page. Version 0.7.1.
+- **Why:** People need the map while they plan or register KPIs, without losing their place.
+- **Files:** `public/js/{main,strategy}.js`, `public/css/app.css`, `scripts/ui-check.js`
+- **Impact:** On a phone the top bar no longer repeats the page name.
 
 ### 2026-12-29: Easier to use
 - **What:** One language at a time with a TH | EN switch, also on the sign-in page. "What to do now" on the first page. People with one team go straight to it in KPI plan and Results. "Save and next" while entering results. The code of a KPI is a small label; the system gives it. KPI library in three tabs: Goals and strategies, Goal KPI by strategy, Base KPI by team (own team first), without pages. The strategy map is drawn as a house. KPI plan names the months that are approved or planned instead of twelve letters.
