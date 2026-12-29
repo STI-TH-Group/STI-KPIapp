@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.34, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.35, on the STI-C stack.
 
 ### Stack and role
 - **React 19 + Vite + TypeScript + Tailwind 4**. `npm run dev` on port **5330**, proxying `/api` to 5230.
@@ -66,6 +66,12 @@ The prototype is vanilla JS in one file. It is the reference for screens and wor
 - [ ] Assignment picker: no staff search is available to KPI yet, so admins may have to type usernames (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-29: Easier to use
+- **What:** One language at a time with a TH | EN switch, also on the sign-in page. "What to do now" on the first page. People with one team go straight to it in KPI plan and Results. "Save and next" while entering results. The code of a KPI is a small label; the system gives it. KPI library in three tabs: Goals and strategies, Goal KPI by strategy, Base KPI by team (own team first), without pages. The strategy map is drawn as a house. KPI plan names the months that are approved or planned instead of twelve letters.
+- **Why:** Every text was shown twice, nothing said what to do next, and codes were mixed with names.
+- **Files:** `public/js/*.js` (new `lang.js`), `public/css/app.css`, `src/routes/{todo,library,results}.js`
+- **Impact:** New texts go through `say(en, th)`. `/api/todo` is new; a code is optional when an entry is registered.
 
 ### 2026-12-28: Menu by function
 - **What:** Overview (My team, Company board), Monthly work (KPI plan, Results, Approvals), KPI library (Strategy map, KPI library), Organisation, System. Monthly KPIs is now called KPI plan. Results to confirm are also on the Approvals page.

@@ -7,7 +7,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md). T
 
 ## Design baseline (TDD v0.5)
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.34, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.35, on the STI-C stack.
 
 ### Stack and role
 - ASP.NET Core on **.NET 10**, built from `templates/tier1-core-dotnet`. Hosted on IIS (App Pool `STI.Kpi`, port **5230**, `PathBase = /kpi`).
@@ -99,6 +99,12 @@ This class holds the rules. `scoring.ts` mirrors them only for instant feedback 
 - [ ] Map AD roles by group DN or SID in `KpiPolicies.cs` (see [auth-security.md](auth-security.md))
 
 ## Log
+
+### 2026-12-29: What to do now, codes from the system, library without pages
+- **What:** `GET /api/todo` lists the results and plans waiting for the person. `POST /api/library` gives the code when none is sent. `GET /api/library` takes `type=DIRECTION` and `all=1`. A month's results say which months come before and after.
+- **Why:** The first page, library and results screens were reworked to be easier to use.
+- **Files:** `src/routes/{todo,library,results}.js`, `src/http.js`, `src/app.js`, `test/app.test.js`
+- **Impact:** No database change.
 
 ### 2026-12-28: Company board
 - **What:** `GET /api/board`: score, levels and failed KPIs of every team in one month, and the average per month of the year. Opens on the last month that is over.

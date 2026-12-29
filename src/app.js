@@ -9,6 +9,7 @@ import { approversRouter } from './routes/approvers.js';
 import { jdRouter } from './routes/jd.js';
 import { libraryRouter } from './routes/library.js';
 import { listsRouter } from './routes/lists.js';
+import { todoRouter } from './routes/todo.js';
 import { resultsRouter } from './routes/results.js';
 import { revisionsRouter } from './routes/revisions.js';
 import { teamsRouter } from './routes/teams.js';
@@ -59,6 +60,7 @@ export function createApp({ pool, config, log = console }) {
   api.use(jdRouter(pool));
   api.use(listsRouter(pool));
   api.use(resultsRouter(pool));
+  api.use(todoRouter(pool));
   api.use(revisionsRouter(pool));
   api.use(feedbackRouter(pool, version));
   api.use(() => { throw new ApiError(404, 'Not found', 'NOT_FOUND'); });

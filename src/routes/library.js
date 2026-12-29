@@ -8,6 +8,12 @@ import { can } from '../perm.js';
 import { changed, diff, idOf, likeOf, notFound, readText } from '../records.js';
 import { stateOf } from '../revisions.js';
 
+/** Codes come from the system: GK-001, BK-001, STR-001, GOAL-001, always one after the highest. */
+const PREFIX = { GOAL_KPI: 'GK', BASE_KPI: 'BK', STRATEGY: 'STR', GOAL: 'GOAL' };
+async function nextCode(db, type) {
+  const p = PREFIX[type], [rows] = await db.query('SELECT code FROM kpi_library WHERE code REGEXP ? FOR UPDATE', [`^${p}-[0-9]+$`]);
+  return `${p}-${String(Math.max(0, ...rows.map((r) => Number(r.code.slice(p.length + 1)))) + 1).padStart(3, '0')}`;
+}
 const refuse = (message, code) => { throw new ApiError(400, message, code); };
 const forbidden = () => new ApiError(403, 'You don’t have the right to do this · คุณไม่มีสิทธิ์ทำรายการนี้', 'ROLE');
 const brief = (e) => e && { id: e.id, code: e.code, type: e.type, nameEn: e.nameEn, nameTh: e.nameTh };
@@ -57,7 +63,7 @@ export function libraryRouter(pool) {
   router.get('/library', async (req, res) => {
     const q = req.query, where = [], values = [], add = (sql, ...v) => { where.push(sql); values.push(...v); }, like = likeOf(q.q);
     if (like) add('(l.code LIKE ? OR d.name_en LIKE ? OR d.name_th LIKE ?)', like, like, like);
-    if (TYPES.includes(q.type)) add('l.type_code = ?', q.type); else if (q.type === 'KPI') add("l.type_code IN ('GOAL_KPI','BASE_KPI')");
+    if (q.type === 'DIRECTION') add("l.type_code IN ('GOAL','STRATEGY')"); else if (TYPES.includes(q.type)) add('l.type_code = ?', q.type); else if (q.type === 'KPI') add("l.type_code IN ('GOAL_KPI','BASE_KPI')");
     if (q.group) add('d.kpi_group_id = ?', idOf(q.group));
     const [placements] = await pool.query("SELECT p.unit_id AS id, p.parent_unit_id AS parentId FROM org_placement p JOIN org_revision r ON r.id = p.revision_id AND r.status_code = 'APPROVED'");
     if (q.unit) { // the KPIs a unit owns or is expected to work on; an upper unit named on a KPI includes it
@@ -70,8 +76,8 @@ export function libraryRouter(pool) {
       add('l.id IN (?)', hits.length ? hits : [0]);
     }
     const page = await paged(pool, req, { select: `${COLUMNS}, o.name_en AS ownerEn, g.name_en AS groupEn, g.name_th AS groupTh`, from: `kpi_library l JOIN kpi_definition d ON d.library_id = l.id WHERE ${[IN_FORCE, ...where].join(' AND ')}`,
-      extra: 'LEFT JOIN org_unit o ON o.id = l.owner_unit_id LEFT JOIN kpi_group g ON g.id = d.kpi_group_id', order: 'l.type_code, l.sort_order, l.code', values });
-    ok(res, { ...page, rows: page.rows.map((r) => { const strategy = isKpi(r.type) ? strategyOf(links, links.get(r.id)) : null; return { id: r.id, code: r.code, type: r.type, nameEn: r.nameEn, nameTh: r.nameTh, status: r.status, versionNo: r.versionNo, isRetired: Boolean(r.isRetired), ownerEn: r.ownerEn, groupEn: r.groupEn, groupTh: r.groupTh, unit: r.unit, strategy: brief(strategy), missing: missingOf(r.type, r, strategy) }; }) });
+      extra: 'LEFT JOIN org_unit o ON o.id = l.owner_unit_id LEFT JOIN kpi_group g ON g.id = d.kpi_group_id', order: 'l.type_code, l.sort_order, l.code', values, all: q.all === '1' }); // all=1: the library page groups them itself
+    ok(res, { ...page, rows: page.rows.map((r) => { const strategy = isKpi(r.type) ? strategyOf(links, links.get(r.id)) : null; return { id: r.id, code: r.code, type: r.type, nameEn: r.nameEn, nameTh: r.nameTh, status: r.status, versionNo: r.versionNo, isRetired: Boolean(r.isRetired), ownerUnitId: r.ownerUnitId, frequency: r.frequency, ownerEn: r.ownerEn, groupEn: r.groupEn, groupTh: r.groupTh, unit: r.unit, strategy: brief(strategy), missing: missingOf(r.type, r, strategy) }; }) });
   });
 
   // ?revision=1: the version being prepared, for those who keep or approve it.
@@ -88,14 +94,14 @@ export function libraryRouter(pool) {
   });
 
   router.post('/library', async (req, res) => {
-    const code = String(req.body?.code ?? '').trim().toUpperCase(), type = req.body?.type;
+    const asked = String(req.body?.code ?? '').trim().toUpperCase(), type = req.body?.type;
     if (!TYPES.includes(type)) refuse('Choose a type · กรุณาเลือกประเภท', 'type');
     const owner = type === 'BASE_KPI' ? Number(req.body.ownerUnitId) || 0 : null;
     if (!canEditEntry(req.user, type, owner)) throw forbidden();
-    if (!CODE.test(code)) refuse('Code: 2 to 20 of A–Z, 0–9, dash · รหัสใช้ A–Z, 0–9 และขีด 2–20 ตัว', 'code');
+    if (asked && !CODE.test(asked)) refuse('Code: 2 to 20 of A–Z, 0–9, dash · รหัสใช้ A–Z, 0–9 และขีด 2–20 ตัว', 'code');
     const row = read(req.body, type), expected = isKpi(type) ? unitsOf(req.body.expectedUnits) : [];
     const id = await change(async (db) => {
-      await checkGroup(db, row.kpi_group_id); checkLinks(await readLinks(db), { id: null, type, parentId: row.parent_library_id, strategyId: row.strategy_library_id });
+      const code = asked || await nextCode(db, type); await checkGroup(db, row.kpi_group_id); checkLinks(await readLinks(db), { id: null, type, parentId: row.parent_library_id, strategyId: row.strategy_library_id });
       const [r] = await db.query('INSERT INTO kpi_library SET ?, sort_order = (SELECT n FROM (SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM kpi_library) t)', [{ code, type_code: type, owner_unit_id: owner, created_by: req.user.id }]).catch((e) => { if (e.code === 'ER_DUP_ENTRY') throw new ApiError(409, 'This code is already used · รหัสนี้มีอยู่แล้ว', 'code'); throw e; });
       await db.query('INSERT INTO kpi_definition SET ?', [{ library_id: r.insertId, ...row, created_by: req.user.id, updated_by: req.user.id }]);
       await audit(db, req, 'CREATE', 'library', r.insertId, { code, type, owner_unit_id: owner, ...row }); await setExpected(db, req, r.insertId, expected);
