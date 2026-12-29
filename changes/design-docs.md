@@ -6,7 +6,7 @@ Newest log entry first. Rule and entry format: [`../CLAUDE.md`](../CLAUDE.md).
 
 ## Design baseline
 
-> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.34, on the STI-C stack.
+> **Superseded (28 Dec 2026).** The baseline below is TDD v0.5 (.NET, React, IIS) and is kept for history. The current design is `Doc/STI_KPI_App_TDD.html` v0.35, on the STI-C stack.
 
 ### Documents
 | Document | Version | Status |

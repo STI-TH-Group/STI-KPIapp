@@ -13,6 +13,8 @@ const UNITS = `SELECT u.id, u.code, u.name_en AS nameEn, u.name_th AS nameTh, p.
   FROM org_placement p JOIN org_revision r ON r.id = p.revision_id AND r.status_code = 'APPROVED' JOIN org_unit u ON u.id = p.unit_id LEFT JOIN approver_group g ON g.id = p.approver_group_id WHERE u.has_register = 1 AND (u.closed_on IS NULL OR u.closed_on > CURDATE())`;
 // A running month is for the team, its management and those who approve. A closed one is for everyone.
 const follows = (user, unit) => user.teams.some((t) => t.id === unit.id) || canLogResults(user, unit.id) || canApproveList(user, unit) || can(user, 'approveRevisions');
+/** The month n steps away, when its year is open. */
+const stepFrom = (at, n, now) => { const m = at.month - 1 + n, to = { year: at.year + Math.floor(m / 12), month: ((m + 12) % 12) + 1 }; return yearsOpen(now).includes(to.year) ? to : null; };
 const ago = (at, now) => (now.year - at.year) * 12 + now.month - at.month; // 0 = running, 1 or more = over
 
 export function resultsRouter(pool) {
@@ -58,7 +60,7 @@ export function resultsRouter(pool) {
   }
   router.get('/results/:unit/:year/:month', async (req, res) => {
     const { unit, at, now, passed } = await target(req), m = (await readMonths(pool, [unit.id], at.year, at.month)).get(unit.id), sees = m && (m.status === 'CLOSED' || follows(req.user, unit)), logs = canLogResults(req.user, unit.id), approves = canApproveList(req.user, unit), own = m?.submittedBy === req.user.id;
-    const { listId, unitId, submittedBy, id, ...shown } = m ?? {}, head = { unit: { id: unit.id, nameEn: unit.nameEn, nameTh: unit.nameTh, approverEn: unit.approverEn, approverTh: unit.approverTh }, ...at, now, started: passed >= 0, over: passed >= 1, planned: Boolean(m) };
+    const { listId, unitId, submittedBy, id, ...shown } = m ?? {}, head = { unit: { id: unit.id, nameEn: unit.nameEn, nameTh: unit.nameTh, approverEn: unit.approverEn, approverTh: unit.approverTh }, ...at, now, before: stepFrom(at, -1, now), after: stepFrom(at, 1, now), started: passed >= 0, over: passed >= 1, planned: Boolean(m) };
     if (!sees) return ok(res, { ...head, results: null });
     const missing = resultsMissing(m.items);
     return ok(res, { ...head, results: { ...shown, ...summaryOf(m) }, missing, can: { log: logs && passed >= 0 && m.status === 'OPEN', submit: logs && passed >= 1 && m.status === 'OPEN' && !missing.length, takeBack: logs && m.status === 'SUBMITTED', decide: approves && m.status === 'SUBMITTED' && !own, own: approves && m.status === 'SUBMITTED' && own, reopen: Boolean(req.user.is_admin) && m.status === 'CLOSED' } });
