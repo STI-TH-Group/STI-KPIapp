@@ -12,7 +12,7 @@ import { libraryPage } from './library.js';
 import { listsPage } from './lists.js';
 import { orgPage } from './org.js';
 import { resultsPage } from './results.js';
-import { strategyPage } from './strategy.js';
+import { strategyPage, strategyPopup } from './strategy.js';
 import { teamsPage } from './teams.js';
 import { usersPage } from './users.js';
 
@@ -92,6 +92,7 @@ function shell() {
       ${info.environmentName ? `<span class="chip env">${esc(info.environmentName)}</span>` : ''}
       <span class="chip">${new Date().toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
       <button class="chip feedback-chip" data-feedback><i class="bi bi-chat-square-text"></i> ${say('Feedback', 'ความคิดเห็น')}</button>
+      <button class="icon-btn" id="map" aria-haspopup="dialog" aria-label="${say('Strategy map', 'ผังกลยุทธ์')}" title="${say('Strategy map', 'ผังกลยุทธ์')}"><i class="bi bi-signpost-split"></i></button>
       ${langSwitch()}
       <button class="icon-btn" id="theme" aria-label="${say('Light or dark', 'สว่าง/มืด')}" title="${say('Light or dark', 'สว่าง/มืด')}"><i class="bi bi-circle-half"></i></button>
       <div class="account"><button class="account-btn" id="account" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu" aria-label="${say('Account', 'บัญชีผู้ใช้')}: ${esc(me.fullName)}"><i class="bi bi-person-circle"></i><span>${esc(me.fullName)}</span><i class="bi bi-chevron-down"></i></button>
@@ -107,6 +108,8 @@ function shell() {
   };
   root.querySelector('.side').onclick = (e) => { if (e.target.closest('a')) document.body.classList.remove('menu-open'); };
   root.querySelector('.pane').addEventListener('click', (e) => { if (!e.target.closest('#toggle')) document.body.classList.remove('menu-open'); });
+  root.querySelector('#map').onclick = strategyPopup;
+  root.querySelector('.menu a[href="#strategy"]').addEventListener('click', (e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); strategyPopup(); } }); // Ctrl opens it as a page in a new tab
   root.querySelector('#theme').onclick = () => {
     const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme; localStorage.setItem('sti-k-theme', theme);
